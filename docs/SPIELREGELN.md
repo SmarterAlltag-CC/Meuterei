@@ -31,3 +31,9 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
 - **Der Papagei** (vorher Kuscheltier): Ein echter Gegenstand wird versteckt.
   Wer ihn findet, scannt seinen QR-Code. Die Wirkung wie in der Vorlage wird beim
   Bau aus der Vorlage übernommen und hier nachgetragen.
+
+## Kapitän (2026-12-05, Tobias)
+- Wer das Spiel anlegt, ist Kapitän und **spielt als normaler Spieler mit**.
+  Er bekommt eine geheime Rolle wie alle anderen.
+- Seine Extra-Knöpfe (Tote korrigieren, Spiel abbrechen, Sieg ausrufen) zeigen
+  niemals Rollen anderer Spieler an.
