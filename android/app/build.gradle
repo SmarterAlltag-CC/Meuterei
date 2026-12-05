@@ -1,6 +1,6 @@
-apply plugin: 'com.android.application'
-
 import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
 
 // Version kommt aus scripts/version.mjs (die GitHub-Action übergibt -PappVersionCode
 // und -PappVersionName). Lokal ohne Angaben: Version aus package.json, versionCode 1.
