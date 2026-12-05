@@ -37,3 +37,8 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
   Er bekommt eine geheime Rolle wie alle anderen.
 - Seine Extra-Knöpfe (Tote korrigieren, Spiel abbrechen, Sieg ausrufen) zeigen
   niemals Rollen anderer Spieler an.
+
+## Schiffe und Raum-QR-Codes (2026-12-05, Tobias)
+- Keine Übernahme der Base44-Gebäude und -Codes. Schiffe (Gebäude), Decks
+  (Stockwerke) und Räume werden in Meuterei neu angelegt.
+- Die App erzeugt für jeden Raum einen QR-Code im Schiffs-Look zum Ausdrucken.
