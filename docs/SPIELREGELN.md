@@ -12,3 +12,11 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
   eine Fehlmeldung rückgängig machen.
 - Weil die App sofort weiß, wer lebt, erkennt sie den Sieg der Meuterer
   (Meuterer ≥ lebende Mannschaft) selbst.
+
+## Abstimmung im Schiffsbauch (2026-12-05, Tobias)
+- Abgestimmt wird **geheim am eigenen Handy**. Jeder lebende Spieler wählt einen
+  Verdächtigen oder "überspringen".
+- Ein Timer begrenzt die Abstimmung; wer nicht abstimmt, zählt als "überspringen".
+- Danach zeigt die App das Ergebnis: Wer die meisten Stimmen hat, geht über Bord.
+  Bei Gleichstand oder Mehrheit für "überspringen" geht niemand über Bord.
+- Wer wen gewählt hat, bleibt geheim.
