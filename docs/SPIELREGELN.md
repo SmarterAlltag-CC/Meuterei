@@ -6,8 +6,8 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
 - Getötet wird in echt: Ein Meuterer tippt das Opfer an der Schulter an, das
   Opfer legt sich hin.
 - Das Opfer tippt sofort auf seinem Handy **"Ich bin tot"**. Ab dann ist es ein
-  Geist: Es kann weiter Aufgaben erledigen, aber nicht mehr abstimmen oder
-  Besprechungen einberufen.
+  Geist: Nach einer Liegezeit kann es weiter Aufgaben erledigen, aber nicht mehr
+  abstimmen oder Besprechungen einberufen (siehe Geister-Modus).
 - Der Kapitän kann im Schiffsbauch Spieler nachträglich als tot markieren oder
   eine Fehlmeldung rückgängig machen.
 - Weil die App sofort weiß, wer lebt, erkennt sie den Sieg der Meuterer
@@ -16,11 +16,15 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
 ## Geister-Modus (2026-12-05, Tobias)
 Ziel: Tote sollen nicht gelangweilt herumliegen.
 - Wer "Ich bin tot" drückt (oder vom Kapitän unterwegs tot gesetzt wird), bleibt
-  als **Leiche liegen, bis die nächste Besprechung beginnt**. So gibt es eine
-  Leiche, die jemand finden kann. Bis dahin sperrt die App Scannen und Aufgaben.
-  (Vorschlag Claude, Tobias kann widersprechen.)
-- Mit Beginn der Besprechung werden alle Leichen eingesammelt. Danach **spukt**
-  der Geist: Er erledigt weiter seine Aufgaben (sie zählen für die Mannschaft),
+  eine **einstellbare Liegezeit** als Leiche liegen (Einstellung "Liegezeit
+  Tote", Standard 60 s, 0–900 s). Bis dahin sperrt die App Scannen und Aufgaben.
+  Das ist Absicht: Während Leichen liegen, können die Meuterer in einer Runde
+  mehrere Opfer erwischen. (Tobias)
+- Nach der Liegezeit gibt das Handy ein **Signal** (Vibration und Hinweis). Der
+  Geist steht leise auf und **spukt** weiter. (Tobias)
+- Beginnt vorher eine Besprechung, ist die Leiche gefunden und die Liegezeit
+  vorbei. (Ergänzung Claude)
+- Als Geist erledigt er weiter seine Aufgaben (sie zählen für die Mannschaft),
   darf den Papagei finden und an der Ankerwinde helfen.
 - Über Bord Gewählte und vom Sturm Gespülte spuken sofort.
 - Geister **reden nicht, stimmen nicht ab**, berufen keine Besprechung ein,

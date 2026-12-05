@@ -8,10 +8,10 @@ Als Geist lösen sie weiter Aufgaben, stimmen aber nicht ab. Regeln:
 [SPIELREGELN.md](../SPIELREGELN.md#geister-modus-2026-12-05-tobias).
 
 ## Akzeptanzkriterien
-- [x] Wer sich tot meldet (oder vom Kapitän tot gesetzt wird), bleibt als Leiche
-      liegen, bis die nächste Besprechung beginnt. Solange sperrt die App Scannen
-      und Aufgaben.
-- [x] Ab der nächsten Besprechung spukt der Geist: Aufgaben, Papagei suchen,
+- [x] Wer sich tot meldet (oder vom Kapitän tot gesetzt wird), bleibt eine
+      einstellbare Liegezeit (`ghostLieSeconds`) als Leiche liegen. Solange sperrt
+      die App Scannen und Aufgaben. Eine Besprechung beendet die Liegezeit.
+- [x] Nach der Liegezeit Signal (Vibration + Hinweis), dann spukt der Geist: Aufgaben, Papagei suchen,
       Ankerwinde helfen. Über Bord Gewählte und vom Sturm Gespülte sind sofort Geister.
 - [x] Geister stimmen nicht ab, berufen keine Besprechung ein, stopfen keine
       Lecks und müssen sich nicht vor dem Sturm retten (wie bisher).
@@ -21,4 +21,4 @@ Als Geist lösen sie weiter Aufgaben, stimmen aber nicht ab. Regeln:
 
 ## Dateien
 src/shared/types.ts, src/shared/game.ts, src/shared/game.test.ts,
-src/client/screens/Game.tsx, docs/SPIELREGELN.md
+src/client/screens/Game.tsx, src/client/screens/CreateGame.tsx, docs/SPIELREGELN.md

@@ -55,7 +55,8 @@ unter [Releases](https://github.com/SmarterAlltag-CC/meuterei/releases).
 - **Meuterer:** Opfer an der Schulter antippen, dann **„Gemeuchelt!“** drücken
   (startet die Wartezeit). Mit **„Leck schlagen“** einen Alarm auslösen.
 - **Opfer** legen sich hin und drücken **„Ich bin tot“**. Sie bleiben still
-  liegen, bis die nächste Besprechung beginnt. Danach spuken sie als **Geist**
+  liegen, bis das Handy nach der eingestellten Liegezeit ein Signal gibt (oder
+  eine Besprechung beginnt). Danach spuken sie als **Geist**
   weiter: Aufgaben machen (zählen für die Mannschaft), Geister-Meuterer dürfen
   Lecks schlagen. Geister reden nicht und stimmen nicht ab.
 - Wer eine Leiche findet, drückt **„Leiche gefunden“**. Alle treffen sich im

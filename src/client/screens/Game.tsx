@@ -197,7 +197,18 @@ function Playing(props: {
   const allies = view.players.filter((p) => p.role === 'mutineer' && p.id !== me.id);
   const tp = view.taskProgress;
   const ghost = !me.alive;
-  const lying = ghost && !!me.lyingDown;
+  const lying = ghost && !!me.lyingUntil && now < me.lyingUntil;
+  const lieLeft = lying ? secondsLeft(me.lyingUntil!, now) : 0;
+
+  // Signal, sobald die Liegezeit vorbei ist: ab jetzt als Geist weiterspielen.
+  const wasLying = useRef(lying);
+  useEffect(() => {
+    if (wasLying.current && !lying && ghost) {
+      navigator.vibrate?.([200, 100, 200, 100, 600]);
+      toast('👻 Steh leise auf: Du spukst jetzt als Geist weiter!');
+    }
+    wasLying.current = lying;
+  }, [lying]);
 
   return (
     <>
@@ -228,7 +239,7 @@ function Playing(props: {
             <h2>👻 Du bist ein Geist {mut ? '(Meuterer)' : '(Mannschaft)'}</h2>
             {lying ? (
               <p class="muted">
-                Bleib still liegen, bis jemand dich findet oder eine Besprechung beginnt. Danach spukst du weiter.
+                Bleib still liegen. Nach dem Signal stehst du leise auf und spukst als Geist weiter.
               </p>
             ) : (
               <p class="muted">
@@ -269,7 +280,8 @@ function Playing(props: {
 
       {lying ? (
         <div class="card">
-          <p>☠ Du liegst als Leiche. Scannen und Aufgaben sind bis zur nächsten Besprechung gesperrt.</p>
+          <p style={{ fontSize: '1.3rem', fontWeight: 700 }}>☠ Liegen bleiben: {fmtSecs(lieLeft)}</p>
+          <p class="muted">Scannen und Aufgaben sind so lange gesperrt. Beginnt vorher eine Besprechung, darfst du sofort aufstehen.</p>
         </div>
       ) : ghost && mut ? null : (
         <div class="card brass">

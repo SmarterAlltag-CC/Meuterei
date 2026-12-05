@@ -13,6 +13,7 @@ const NUMBERS: { key: keyof GameSettings; label: string; hint: string }[] = [
   { key: 'stormCountdown', label: 'Sturm-Countdown (s)', hint: 'So lange hat jeder zum Scannen' },
   { key: 'discussionSeconds', label: 'Diskussion (s)', hint: 'Reden im Schiffsbauch vor der Abstimmung' },
   { key: 'voteSeconds', label: 'Abstimmung (s)', hint: 'Zeit zum geheimen Abstimmen' },
+  { key: 'ghostLieSeconds', label: 'Liegezeit Tote (s)', hint: 'So lange bleibt ein Toter liegen, dann spukt er als Geist weiter' },
   { key: 'emergencyMeetings', label: 'Notfall-Treffen pro Spieler', hint: 'Wie oft jeder alle zusammenrufen darf' },
 ];
 
