@@ -41,6 +41,8 @@ export interface GameSettings {
   voteSeconds: number;
   /** Notfall-Besprechungen pro Spieler. */
   emergencyMeetings: number;
+  /** Sekunden, die ein Toter liegen bleibt, bevor er als Geist weiterspielt. */
+  ghostLieSeconds: number;
   /** Wann alle den Crew-Fortschrittsbalken sehen. */
   taskBar: TaskBarMode;
 }
@@ -65,6 +67,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   discussionSeconds: 60,
   voteSeconds: 60,
   emergencyMeetings: 1,
+  ghostLieSeconds: 60,
   taskBar: 'always',
 };
 
@@ -87,6 +90,11 @@ export interface Player {
   killReadyAt: number;
   /** Über Bord gewählt (statt gemeuchelt). */
   ejected: boolean;
+  /**
+   * Bis zu diesem Zeitpunkt (ms) liegt ein Toter noch als Leiche und kann
+   * weder scannen noch Aufgaben erledigen. 0 = liegt nicht (mehr).
+   */
+  lyingUntil?: number;
 }
 
 export type Phase = 'lobby' | 'playing' | 'meeting' | 'ended';

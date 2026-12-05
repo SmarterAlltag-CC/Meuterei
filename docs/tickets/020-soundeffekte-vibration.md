@@ -26,7 +26,7 @@ PWA (iPhone) und Android-APK. Nur selbst erzeugte Klänge.
 - [x] Ereigniserkennung rein und getestet (`src/shared/feedback.test.ts`)
 - [x] Einstellungen im Spiel (🔊 oben rechts): Ton, Vibration, Bildschirm anlassen,
       Klänge probehören; gespeichert im Gerät
-- [x] Vorhandene Vibrationen (Toasts, Minispiele) respektieren die Einstellung
+- [x] Vorhandene Vibrationen (Toasts, Minispiele, Ende der Liegezeit im Geister-Modus) respektieren die Einstellung; das Liegezeit-Ende bleibt bewusst ohne Ton
 - [x] Android-APK: Berechtigung VIBRATE war schon gesetzt
 
 ## Dateien
