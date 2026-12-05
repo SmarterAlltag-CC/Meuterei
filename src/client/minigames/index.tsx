@@ -2,6 +2,8 @@ import type { FunctionComponent } from 'preact';
 import type { Room } from '../../shared/types';
 import { minigameInfo } from '../../shared/minigames';
 import { TopBar } from '../ui';
+import { Cannon, Cargo, Chest, Helm, Inspect, Lookout, Pump, Winch } from './part1';
+import { Chart, Colors, Cook, Kraken, Memory, Ropes, Sails, SortCargo } from './part2';
 
 export interface MinigameProps {
   onDone: () => void;
@@ -12,29 +14,28 @@ export interface MinigameProps {
   done: boolean;
 }
 
-/** Platzhalter, bis ein Minispiel gebaut ist: 10x tippen. */
-function Placeholder({ onDone }: MinigameProps) {
-  let n = 0;
-  return (
-    <button class="big" onClick={(e) => {
-      n++;
-      (e.target as HTMLButtonElement).textContent = `Tippen (${n}/10)`;
-      if (n >= 10) onDone();
-    }}>
-      Tippen (0/10)
-    </button>
-  );
-}
-
-const REGISTRY: Record<string, FunctionComponent<MinigameProps>> = {};
-
-export function registerMinigame(id: string, c: FunctionComponent<MinigameProps>) {
-  REGISTRY[id] = c;
-}
+const REGISTRY: Record<string, FunctionComponent<MinigameProps>> = {
+  pump: Pump,
+  helm: Helm,
+  winch: Winch,
+  chest: Chest,
+  lookout: Lookout,
+  cannon: Cannon,
+  inspect: Inspect,
+  cargo: Cargo,
+  ropes: Ropes,
+  kraken: Kraken,
+  sails: Sails,
+  sort: SortCargo,
+  chart: Chart,
+  memory: Memory,
+  colors: Colors,
+  cook: Cook,
+};
 
 export function MinigameHost(props: MinigameProps & { id: string; onCancel: () => void }) {
   const info = minigameInfo(props.id);
-  const Game = REGISTRY[props.id] ?? Placeholder;
+  const Game = REGISTRY[props.id] ?? Pump;
   return (
     <div class="overlay">
       <TopBar title={info.name} onBack={props.onCancel} />

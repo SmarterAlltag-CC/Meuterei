@@ -73,6 +73,13 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
 
   if (taskIndex !== null && me.tasks[taskIndex]) {
     const task = me.tasks[taskIndex];
+    if (task.done) {
+      // Vom Server erledigt (z. B. Ankerwinde, ein anderer hat geholfen).
+      setTimeout(() => {
+        setTaskIndex(null);
+        toast('Aufgabe erledigt! ⚓');
+      });
+    }
     return (
       <MinigameHost
         id={task.minigame}

@@ -26,6 +26,7 @@ export function MinigameTester({ nav }: { nav: Nav }) {
         onCancel={() => setActive(null)}
       />
     );
+
   return (
     <>
       <TopBar title="Minispiele testen" onBack={() => nav({ name: 'home' })} />
