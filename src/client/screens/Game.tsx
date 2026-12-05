@@ -7,6 +7,9 @@ import { connect, PUBLIC_URL, storage, type Connection } from '../api';
 import { fmtSecs, QrImage, QrScanner, secondsLeft, toast, TopBar, useNow } from '../ui';
 import { MinigameHost } from '../minigames';
 import { useBack } from '../back';
+import { feedbackEvents } from '../../shared/feedback';
+import { keepAwake, play, vibrate } from '../sound';
+import { SoundSettings } from '../SoundSettings';
 
 export function Game({ nav, code, name }: { nav: Nav; code: string; name: string }) {
   const [view, setView] = useState<PlayerView | null>(null);
@@ -14,11 +17,16 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
   const [online, setOnline] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [taskIndex, setTaskIndex] = useState<number | null>(null);
+  const [showSound, setShowSound] = useState(false);
   const conn = useRef<Connection | null>(null);
+  const lastView = useRef<PlayerView | null>(null);
 
   useEffect(() => {
     const c = connect(code, name, {
       onState: (v, o) => {
+        // Ton und Vibration bei Sabotage, Besprechung, Tod und Spielende.
+        for (const ev of feedbackEvents(lastView.current, v)) play(ev);
+        lastView.current = v;
         setView(v);
         setOffset(o);
       },
@@ -46,15 +54,12 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
   useBack(taskIndex !== null, () => setTaskIndex(null));
   const now = useNow(offset);
 
-  // Vibrieren bei neuen Alarmen.
-  const alarmKey = `${view?.phase}|${!!view?.leak}|${!!view?.storm}`;
-  const prevAlarm = useRef(alarmKey);
+  // Bildschirm anlassen, solange das Spiel läuft (sonst schläft die App ein).
+  const running = view?.phase === 'playing' || view?.phase === 'meeting';
   useEffect(() => {
-    if (prevAlarm.current !== alarmKey && (view?.leak || view?.storm || view?.phase === 'meeting')) {
-      navigator.vibrate?.([300, 100, 300, 100, 300]);
-    }
-    prevAlarm.current = alarmKey;
-  }, [alarmKey]);
+    keepAwake(running);
+    return () => keepAwake(false);
+  }, [running]);
 
   // Minispiel schließen, wenn das Spiel nicht mehr läuft.
   useEffect(() => {
@@ -113,12 +118,16 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
       <h2 class="grow">{me.name}</h2>
       {me.isCaptain && <span class="pill gold">Kapitän</span>}
       <span class="pill">{view.code}</span>
+      <button class="ghost small" style={{ flex: '0 0 auto' }} title="Ton & Vibration" onClick={() => setShowSound(!showSound)}>
+        {showSound ? '✕' : '🔊'}
+      </button>
     </div>
   );
 
   return (
     <>
       {header}
+      {showSound && <SoundSettings inGame={running} />}
       {view.phase === 'lobby' && <Lobby view={view} send={send} />}
       {view.phase === 'playing' && <Playing view={view} now={now} send={send} onScan={() => setScanning(true)} onTask={setTaskIndex} />}
       {view.phase === 'meeting' && <Meeting view={view} now={now} send={send} />}
@@ -330,7 +339,11 @@ function MutineerPanel({ view, now, send }: { view: PlayerView; now: number; sen
         <button
           class="danger"
           disabled={killIn > 0}
-          onClick={() => send({ t: 'kill' })}
+          onClick={() => {
+            // Nur leise Vibration: ein Ton würde den Meuterer verraten.
+            vibrate([40, 40, 40]);
+            send({ t: 'kill' });
+          }}
           title="Nach einem Mord drücken, damit die Abklingzeit startet"
         >
           {killIn > 0 ? `Entermesser: ${fmtSecs(killIn)}` : '🗡 Gemeuchelt!'}

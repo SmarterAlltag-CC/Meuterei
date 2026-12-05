@@ -34,6 +34,12 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
   Mannschaft**: Sie gewinnt durch Aufgaben nur, wenn alle Aufgaben erledigt
   **und** der Papagei gefunden ist. (Tobias, 2026-12-05)
 
+## Töne und Vibration (2026-12-05)
+- Alle Handys klingen und vibrieren bei Leck, Sturm, Besprechung, Über-Bord und Spielende.
+- Ein Mord ist **nicht** auf allen Handys zu hören, sonst wüsste das ganze Schiff
+  sofort, wann gemeuchelt wurde. Nur das Opfer hört seinen eigenen Tod, wenn es
+  „Ich bin tot“ drückt. Der Meuterer spürt bei „Gemeuchelt!“ nur ein leises Vibrieren.
+
 ## Siegbedingungen
 - **Mannschaft:** alle Aufgaben der Mannschaft erledigt (auch von Geistern) und
   Papagei gefunden, **oder** alle Meuterer tot bzw. über Bord.
