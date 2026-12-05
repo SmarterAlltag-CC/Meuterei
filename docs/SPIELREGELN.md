@@ -20,3 +20,14 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
 - Danach zeigt die App das Ergebnis: Wer die meisten Stimmen hat, geht über Bord.
   Bei Gleichstand oder Mehrheit für "überspringen" geht niemand über Bord.
 - Wer wen gewählt hat, bleibt geheim.
+
+## Sonderereignisse (2026-12-05, Tobias: alle drei aus der Vorlage übernehmen)
+- **Leck im Rumpf** (vorher Sabotage): Ein Meuterer löst es aus (mit Cooldown).
+  Die Mannschaft muss innerhalb des Countdowns den QR-Code im betroffenen Raum
+  scannen. Gelingt das nicht, gewinnen die Meuterer.
+- **Sturm – alle an Deck!** (vorher Sauerstoff-Alarm): kommt zufällig alle 3 bis
+  8 Minuten. Jeder Lebende muss innerhalb des Countdowns einen beliebigen
+  Raum-QR-Code scannen, sonst geht er über Bord (stirbt).
+- **Der Papagei** (vorher Kuscheltier): Ein echter Gegenstand wird versteckt.
+  Wer ihn findet, scannt seinen QR-Code. Die Wirkung wie in der Vorlage wird beim
+  Bau aus der Vorlage übernommen und hier nachgetragen.
