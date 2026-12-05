@@ -11,7 +11,7 @@ const assert = (c, m) => { if (!c) { console.error('FEHLER:', m); process.exit(1
 let ship = await j('/api/ships', { method: 'POST', body: JSON.stringify({ name: 'Smoke' }) });
 ship = await j(`/api/ships/${ship.id}`, { method: 'PUT', body: JSON.stringify({ ...ship, decks: [{ id: 'd', name: 'Oberdeck', rooms: [{ id: 'x', name: 'Kombüse' }, { id: 'y', name: 'Kajüte' }] }] }) });
 assert(ship.decks[0].rooms.every((r) => r.code.length === 6), 'Räume bekommen Codes');
-const { code, captainKey } = await j('/api/games', { method: 'POST', body: JSON.stringify({ shipId: ship.id, settings: { discussionSeconds: 0, voteSeconds: 15 } }) });
+const { code, captainKey } = await j('/api/games', { method: 'POST', body: JSON.stringify({ shipId: ship.id, settings: { gatherSeconds: 30, voteSeconds: 15 } }) });
 
 function player(name, key) {
   const id = 'id-' + name;
@@ -71,7 +71,12 @@ assert(true, 'Selbstgemeldeter Tod sichtbar');
 crew[2].send({ t: 'report' });
 await Promise.all(all.map((p) => p.until((v) => v.phase === 'meeting')));
 assert(true, 'Besprechung bei allen');
-await new Promise((r) => setTimeout(r, 300));
+for (const p of all) if (p.view.me.alive) p.send({ t: 'inMeeting' });
+await Promise.all(all.map((p) => p.until((v) => v.meeting?.stage === 'discuss')));
+assert(true, 'Alle im Schiffsbauch: Alarm endet vorzeitig');
+crew[0].send({ t: 'startVote' });
+await Promise.all(all.map((p) => p.until((v) => v.meeting?.stage === 'vote')));
+assert(true, 'Abstimmung bei allen gestartet');
 for (const p of all) if (p.view.me.alive) p.send({ t: 'vote', target: p === mut[0] ? 'skip' : mut[0].id });
 const end = await cap.until((v) => v.phase === 'ended');
 assert(end.winner === 'crew', 'Meuterer über Bord, Mannschaft gewinnt');

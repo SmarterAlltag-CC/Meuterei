@@ -88,8 +88,8 @@ export function clampSettings(s: GameSettings): GameSettings {
     leakCooldown: c(s.leakCooldown, 30, 1800),
     stormEnabled: !!s.stormEnabled,
     stormCountdown: c(s.stormCountdown, 15, 300),
-    discussionSeconds: c(s.discussionSeconds, 0, 600),
-    voteSeconds: c(s.voteSeconds, 15, 300),
+    gatherSeconds: c(s.gatherSeconds ?? DEFAULT_SETTINGS.gatherSeconds, 5, 120),
+    voteSeconds: c(s.voteSeconds, 5, 120),
     emergencyMeetings: c(s.emergencyMeetings, 0, 5),
     ghostLieSeconds: c(s.ghostLieSeconds, 0, 900),
     taskBar: TASK_BAR_MODES.includes(s.taskBar) ? s.taskBar : 'always',
@@ -168,12 +168,14 @@ export function start(s: GameState, byId: string, now: number, rng: Rng) {
     p.ejected = false;
     p.lyingUntil = 0;
     p.emergenciesLeft = s.settings.emergencyMeetings;
-    p.killReadyAt = now + s.settings.killCooldown * 1000;
+    // Meucheln geht sofort ab Spielbeginn, erst danach läuft die Abklingzeit.
+    p.killReadyAt = now;
   });
   assignTasks(s, rng);
   s.progressSnapshot = taskProgress(s);
   s.phase = 'playing';
-  s.nextLeakAllowedAt = now + s.settings.leakCooldown * 1000;
+  // Auch ein Leck geht sofort ab Spielbeginn.
+  s.nextLeakAllowedAt = now;
   scheduleStorm(s, now, rng);
   log(s, now, `Leinen los! ${n} Spieler, ${mut} Meuterer.`);
 }
@@ -295,7 +297,13 @@ export function markDead(s: GameState, playerId: string, now: number) {
   // Besprechung, ist die Leiche gefunden und die Liegezeit vorbei.
   p.lyingUntil = s.phase === 'playing' ? now + s.settings.ghostLieSeconds * 1000 : 0;
   log(s, now, `${p.name} ist gefallen.`);
-  if (s.meeting) delete s.meeting.votes[p.id];
+  if (s.meeting) {
+    delete s.meeting.votes[p.id];
+    // Fehlte nur noch der Tote im Schiffsbauch, endet der Alarm jetzt.
+    const m = s.meeting;
+    if (m.stage === 'gather' && aliveIds(s).every((id) => m.present.includes(id))) startDiscussion(s);
+    if (m.stage === 'vote' && aliveIds(s).every((id) => m.votes[id])) return finishMeeting(s, now);
+  }
   checkWin(s, now);
 }
 
@@ -312,12 +320,14 @@ export function callMeeting(
     if (p.emergenciesLeft <= 0) throw new GameError('Du hast keine Notfall-Besprechung mehr.');
     p.emergenciesLeft--;
   }
-  const voteStartsAt = now + s.settings.discussionSeconds * 1000;
   s.meeting = {
     reason,
     calledBy: p.id,
-    voteStartsAt,
-    endsAt: voteStartsAt + s.settings.voteSeconds * 1000,
+    stage: 'gather',
+    gatherEndsAt: now + s.settings.gatherSeconds * 1000,
+    voteEndsAt: 0,
+    // Wer die Besprechung einberuft, steht schon im Schiffsbauch.
+    present: [p.id],
     votes: {},
   };
   s.phase = 'meeting';
@@ -329,9 +339,40 @@ export function callMeeting(
   log(s, now, reason === 'body' ? `${p.name} hat eine Leiche gefunden!` : `${p.name} ruft alle in den Schiffsbauch!`);
 }
 
+function aliveIds(s: GameState): string[] {
+  return s.players.filter((x) => x.alive).map((x) => x.id);
+}
+
+/** Ende des Alarms: Übersicht zeigen, in echt diskutieren. */
+function startDiscussion(s: GameState) {
+  if (s.meeting) s.meeting.stage = 'discuss';
+}
+
+/** Ein Spieler ist im Schiffsbauch angekommen. Sind alle Lebenden da, endet der Alarm vorzeitig. */
+export function arriveAtMeeting(s: GameState, playerId: string) {
+  if (s.phase !== 'meeting' || !s.meeting) throw new GameError('Es läuft keine Besprechung.');
+  const p = findPlayer(s, playerId);
+  const m = s.meeting;
+  if (!m.present.includes(p.id)) m.present.push(p.id);
+  if (m.stage === 'gather' && aliveIds(s).every((id) => m.present.includes(id))) startDiscussion(s);
+}
+
+/** Irgendein Lebender drückt „Abstimmen“: Jetzt läuft der kurze Abstimm-Timer. */
+export function startVote(s: GameState, playerId: string, now: number) {
+  if (s.phase !== 'meeting' || !s.meeting) throw new GameError('Es läuft keine Besprechung.');
+  const p = findPlayer(s, playerId);
+  if (!p.alive) throw new GameError('Geister stimmen nicht ab.');
+  const m = s.meeting;
+  if (m.stage === 'vote') return;
+  if (m.stage === 'gather') throw new GameError('Wartet, bis alle im Schiffsbauch sind.');
+  m.stage = 'vote';
+  m.voteEndsAt = now + s.settings.voteSeconds * 1000;
+  log(s, now, `${p.name} eröffnet die Abstimmung.`);
+}
+
 export function vote(s: GameState, playerId: string, target: string, now: number) {
   if (s.phase !== 'meeting' || !s.meeting) throw new GameError('Es läuft keine Abstimmung.');
-  if (now < s.meeting.voteStartsAt) throw new GameError('Die Abstimmung hat noch nicht begonnen.');
+  if (s.meeting.stage !== 'vote') throw new GameError('Die Abstimmung hat noch nicht begonnen.');
   const p = findPlayer(s, playerId);
   if (!p.alive) throw new GameError('Geister stimmen nicht ab.');
   if (s.meeting.votes[p.id]) throw new GameError('Du hast schon abgestimmt.');
@@ -340,8 +381,7 @@ export function vote(s: GameState, playerId: string, target: string, now: number
     if (!t || !t.alive) throw new GameError('Für diesen Spieler kannst du nicht stimmen.');
   }
   s.meeting.votes[p.id] = target;
-  const aliveIds = s.players.filter((x) => x.alive).map((x) => x.id);
-  if (aliveIds.every((id) => s.meeting!.votes[id])) finishMeeting(s, now);
+  if (aliveIds(s).every((id) => s.meeting!.votes[id])) finishMeeting(s, now);
 }
 
 export function finishMeeting(s: GameState, now: number) {
@@ -353,19 +393,12 @@ export function finishMeeting(s: GameState, now: number) {
     const v = m.votes[p.id] ?? 'skip';
     tally[v] = (tally[v] ?? 0) + 1;
   }
-  let best: string | null = null;
-  let bestN = 0;
-  let tie = false;
-  for (const [k, n] of Object.entries(tally)) {
-    if (n > bestN) {
-      best = k;
-      bestN = n;
-      tie = false;
-    } else if (n === bestN) tie = true;
-  }
+  // Absolute Mehrheit: mehr als die Hälfte aller Lebenden. Enthaltungen (auch
+  // wer nicht abgestimmt hat) zählen mit, wirken also wie Stimmen dagegen.
+  const voters = Object.values(tally).reduce((a, b) => a + b, 0);
   let ejected: Player | null = null;
-  if (best && best !== 'skip' && !tie) {
-    ejected = s.players.find((p) => p.id === best) ?? null;
+  for (const [k, n] of Object.entries(tally)) {
+    if (k !== 'skip' && n * 2 > voters) ejected = s.players.find((p) => p.id === k) ?? null;
   }
   if (ejected) {
     ejected.alive = false;
@@ -490,9 +523,16 @@ export function tick(s: GameState, now: number, rng: Rng): boolean {
     s.lastResult = null;
     changed = true;
   }
-  if (s.phase === 'meeting' && s.meeting && now >= s.meeting.endsAt) {
-    finishMeeting(s, now);
-    return true;
+  if (s.phase === 'meeting' && s.meeting) {
+    const m = s.meeting;
+    if (m.stage === 'gather' && now >= m.gatherEndsAt) {
+      startDiscussion(s);
+      return true;
+    }
+    if (m.stage === 'vote' && now >= m.voteEndsAt) {
+      finishMeeting(s, now);
+      return true;
+    }
   }
   if (s.phase !== 'playing') return changed;
   if (s.leak && now >= s.leak.endsAt) {
@@ -523,7 +563,10 @@ export function tick(s: GameState, now: number, rng: Rng): boolean {
 export function nextDeadline(s: GameState): number | null {
   const ts: number[] = [];
   if (s.lastResult) ts.push(s.lastResult.until);
-  if (s.phase === 'meeting' && s.meeting) ts.push(s.meeting.endsAt);
+  if (s.phase === 'meeting' && s.meeting) {
+    if (s.meeting.stage === 'gather') ts.push(s.meeting.gatherEndsAt);
+    if (s.meeting.stage === 'vote') ts.push(s.meeting.voteEndsAt);
+  }
   if (s.phase === 'playing') {
     if (s.leak) ts.push(s.leak.endsAt);
     if (s.storm) ts.push(s.storm.endsAt);
@@ -550,14 +593,16 @@ export function viewFor(s: GameState, playerId: string, now: number): PlayerView
       isCaptain: p.isCaptain,
       ejected: p.ejected,
       hasVoted: !!s.meeting?.votes[p.id],
+      inMeeting: !!s.meeting?.present.includes(p.id),
       role: ended || (meMut && p.role === 'mutineer') ? p.role : undefined,
     })),
     meeting: s.meeting
       ? {
           reason: s.meeting.reason,
           calledBy: s.meeting.calledBy,
-          voteStartsAt: s.meeting.voteStartsAt,
-          endsAt: s.meeting.endsAt,
+          stage: s.meeting.stage,
+          gatherEndsAt: s.meeting.gatherEndsAt,
+          voteEndsAt: s.meeting.voteEndsAt,
           myVote: s.meeting.votes[playerId] ?? null,
         }
       : null,
@@ -599,6 +644,10 @@ export function apply(
       return callMeeting(s, playerId, 'body', now);
     case 'emergency':
       return callMeeting(s, playerId, 'emergency', now);
+    case 'inMeeting':
+      return arriveAtMeeting(s, playerId);
+    case 'startVote':
+      return startVote(s, playerId, now);
     case 'vote':
       return vote(s, playerId, msg.target, now);
     case 'leak':

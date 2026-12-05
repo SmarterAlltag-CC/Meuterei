@@ -185,37 +185,129 @@ describe('Tod und Sieg', () => {
   });
 });
 
-describe('Abstimmung', () => {
-  function meeting() {
-    const s = setup(5, { discussionSeconds: 10, voteSeconds: 30 });
+describe('Meuterer ab Spielbeginn', () => {
+  it('können sofort meucheln und Lecks schlagen, danach läuft die Abklingzeit', () => {
+    const s = setup(5, { killCooldown: 60, leakCooldown: 120 });
+    G.start(s, 'p0', 0, seeded());
+    const m = mutineer(s);
+    G.kill(s, m.id, 0);
+    expect(() => G.kill(s, m.id, 59_999)).toThrow(/Entermesser/);
+    G.startLeak(s, m.id, 0);
+    expect(s.nextLeakAllowedAt).toBe(120_000);
+  });
+});
+
+describe('Besprechung', () => {
+  function meeting(n = 5) {
+    const s = setup(n, { gatherSeconds: 30, voteSeconds: 15 });
     G.start(s, 'p0', 0, seeded());
     G.callMeeting(s, crew(s)[0].id, 'emergency', 1000);
     return s;
   }
+  /** Alle kommen an, dann drückt jemand „Abstimmen“. */
+  function voting(n = 5, at = 5000) {
+    const s = meeting(n);
+    for (const p of s.players) G.arriveAtMeeting(s, p.id);
+    G.startVote(s, crew(s)[1].id, at);
+    return s;
+  }
 
-  it('erst nach der Diskussion abstimmen', () => {
+  it('beginnt mit dem Alarm, der Einberufer ist schon da', () => {
     const s = meeting();
-    expect(() => G.vote(s, 'p1', 'skip', 5000)).toThrow(/noch nicht/);
+    expect(s.meeting?.stage).toBe('gather');
+    expect(s.meeting?.gatherEndsAt).toBe(31_000);
+    expect(s.meeting?.present).toEqual([crew(s)[0].id]);
   });
 
-  it('Mehrheit wirft über Bord, Ende sobald alle gewählt haben', () => {
+  it('der Alarm endet nach der eingestellten Zeit', () => {
     const s = meeting();
+    expect(G.nextDeadline(s)).toBe(31_000);
+    G.tick(s, 30_999, seeded());
+    expect(s.meeting?.stage).toBe('gather');
+    G.tick(s, 31_000, seeded());
+    expect(s.meeting?.stage).toBe('discuss');
+    // Diskussion hat keinen Timer.
+    expect(G.nextDeadline(s)).not.toBe(31_000);
+  });
+
+  it('der Alarm endet vorzeitig, wenn alle Lebenden „Bin im Meeting“ drücken', () => {
+    const s = meeting();
+    const dead = crew(s)[2];
+    G.markDead(s, dead.id, 2000);
+    for (const p of s.players.filter((p) => p.alive)) {
+      expect(s.meeting?.stage).toBe('gather');
+      G.arriveAtMeeting(s, p.id);
+    }
+    expect(s.meeting?.stage).toBe('discuss');
+  });
+
+  it('die Übersicht zeigt, wer im Schiffsbauch ist', () => {
+    const s = meeting();
+    G.arriveAtMeeting(s, 'p0');
+    const v = G.viewFor(s, 'p0', 2000);
+    expect(v.players.find((p) => p.id === 'p0')?.inMeeting).toBe(true);
+    expect(v.meeting?.stage).toBe('gather');
+  });
+
+  it('abstimmen erst, wenn jemand „Abstimmen“ drückt', () => {
+    const s = meeting();
+    expect(() => G.vote(s, 'p1', 'skip', 5000)).toThrow(/noch nicht/);
+    expect(() => G.startVote(s, 'p1', 5000)).toThrow(/Wartet/);
+    for (const p of s.players) G.arriveAtMeeting(s, p.id);
+    G.startVote(s, 'p1', 5000);
+    expect(s.meeting?.stage).toBe('vote');
+    expect(s.meeting?.voteEndsAt).toBe(20_000);
+  });
+
+  it('Geister können die Abstimmung nicht eröffnen', () => {
+    const s = meeting();
+    const c = crew(s)[1];
+    G.markDead(s, c.id, 2000);
+    G.tick(s, 31_000, seeded());
+    expect(() => G.startVote(s, c.id, 32_000)).toThrow(/Geister/);
+  });
+
+  it('absolute Mehrheit wirft über Bord, Ende sobald alle gewählt haben', () => {
+    const s = voting();
     const m = mutineer(s);
-    for (const p of s.players) G.vote(s, p.id, p.id === m.id ? 'skip' : m.id, 12_000);
+    for (const p of s.players) G.vote(s, p.id, p.id === m.id ? 'skip' : m.id, 6000);
     expect(m.alive).toBe(false);
     expect(m.ejected).toBe(true);
     expect(s.lastResult?.ejectedRole).toBe('mutineer');
     expect(s.winner).toBe('crew');
   });
 
-  it('bei Gleichstand geht niemand über Bord', () => {
-    const s = meeting();
+  it('einfache Mehrheit reicht nicht: Enthaltungen zählen dagegen', () => {
+    const s = voting(5);
     const [a, b] = crew(s);
-    G.vote(s, 'p0', a.id, 12_000);
-    G.vote(s, 'p1', b.id, 12_000);
-    G.tick(s, 1000 + 40_000, seeded());
+    // 2 für a, 1 für b, 2 enthalten sich: 2 von 5 ist keine absolute Mehrheit.
+    G.vote(s, 'p0', a.id, 6000);
+    G.vote(s, 'p1', a.id, 6000);
+    G.vote(s, 'p2', b.id, 6000);
+    G.vote(s, 'p3', 'skip', 6000);
+    G.vote(s, 'p4', 'skip', 6000);
     expect(s.lastResult?.ejectedId).toBeNull();
     expect(s.phase).toBe('playing');
+  });
+
+  it('wer bis zum Ende des Timers nicht abstimmt, enthält sich', () => {
+    const s = voting(5, 5000);
+    const a = crew(s)[0];
+    G.vote(s, 'p0', a.id, 6000);
+    G.vote(s, 'p1', a.id, 6000);
+    expect(G.nextDeadline(s)).toBe(20_000);
+    G.tick(s, 20_000, seeded());
+    expect(s.lastResult?.ejectedId).toBeNull();
+    expect(s.lastResult?.tally.skip).toBe(3);
+  });
+
+  it('3 von 5 Stimmen sind eine absolute Mehrheit, auch nach Ablauf des Timers', () => {
+    const s = voting(5, 5000);
+    const a = crew(s)[0];
+    for (const id of ['p0', 'p1', 'p2']) G.vote(s, id, a.id, 6000);
+    G.tick(s, 20_000, seeded());
+    expect(s.lastResult?.ejectedId).toBe(a.id);
+    expect(s.lastResult?.ejectedRole).toBe('crew');
   });
 
   it('Notfall-Besprechungen sind begrenzt', () => {
@@ -225,10 +317,10 @@ describe('Abstimmung', () => {
   });
 
   it('Geister stimmen nicht ab', () => {
-    const s = meeting();
+    const s = voting();
     const c = crew(s)[1];
-    G.markDead(s, c.id, 2000);
-    expect(() => G.vote(s, c.id, 'skip', 12_000)).toThrow(/Geister/);
+    G.markDead(s, c.id, 6000);
+    expect(() => G.vote(s, c.id, 'skip', 7000)).toThrow(/Geister/);
   });
 });
 
@@ -291,14 +383,18 @@ describe('Geister-Modus', () => {
     const { s, ghost } = withGhost();
     expect(() => G.callMeeting(s, ghost.id, 'emergency', 2000)).toThrow(/Geister/);
     G.callMeeting(s, crew(s)[1].id, 'body', 2000);
-    expect(() => G.vote(s, ghost.id, 'skip', 2000 + 61_000)).toThrow(/Geister/);
+    G.tick(s, 40_000, seeded());
+    G.startVote(s, crew(s)[1].id, 40_000);
+    expect(() => G.vote(s, ghost.id, 'skip', 41_000)).toThrow(/Geister/);
   });
 
   it('über Bord Gewählte spuken sofort', () => {
-    const s = setup(5, { discussionSeconds: 0 });
+    const s = setup(5);
     G.start(s, 'p0', 0, seeded());
     const c = crew(s)[0];
     G.callMeeting(s, crew(s)[1].id, 'emergency', 1000);
+    for (const p of s.players) G.arriveAtMeeting(s, p.id);
+    G.startVote(s, c.id, 1000);
     for (const p of s.players) G.vote(s, p.id, c.id, 1000);
     expect(c.ejected).toBe(true);
     expect(G.isLyingDown(c, 1000)).toBe(false);
@@ -350,12 +446,13 @@ describe('Scannen', () => {
     G.start(s, 'p0', 0, seeded());
     const m = mutineer(s);
     const c = crew(s)[0];
-    expect(() => G.startLeak(s, m.id, 1000)).toThrow(/noch nicht/);
-    G.startLeak(s, m.id, 31_000);
-    G.scan(s, c.id, G.QR_LEAK + 'LEAK01', 32_000, seeded());
+    // Direkt nach dem Start geht ein Leck, danach läuft die Abklingzeit.
+    G.startLeak(s, m.id, 1000);
+    G.scan(s, c.id, G.QR_LEAK + 'LEAK01', 2000, seeded());
     expect(s.leak?.fixed).toEqual([true, false]);
-    G.scan(s, c.id, G.QR_LEAK + 'LEAK02', 33_000, seeded());
+    G.scan(s, c.id, G.QR_LEAK + 'LEAK02', 3000, seeded());
     expect(s.leak).toBeNull();
+    expect(() => G.startLeak(s, m.id, 30_999)).toThrow(/noch nicht/);
     G.startLeak(s, m.id, 70_000);
     G.scan(s, c.id, G.QR_LEAK + 'LEAK01', 71_000, seeded());
     G.tick(s, 70_000 + 46_000, seeded());

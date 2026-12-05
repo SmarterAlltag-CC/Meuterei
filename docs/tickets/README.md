@@ -26,3 +26,4 @@ Ein Ticket pro Datei. Status: `offen`, `in Arbeit`, `erledigt`.
 | [020](020-soundeffekte-vibration.md) | Soundeffekte und Vibration | erledigt |
 | [021](021-schiffs-minispiele.md) | Neue Schiffs-Minispiele (Knoten, Kompass, Schöpfen) | erledigt |
 | [022](022-verraeterische-sounds.md) | Verräterische Töne stummschalten | erledigt |
+| [023](023-besprechung-und-meuterer-banner.md) | Neuer Besprechungs-Ablauf und Meuterer-Werkzeug im Banner | erledigt |

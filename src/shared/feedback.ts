@@ -65,3 +65,17 @@ export function feedbackEvents(prev: PlayerView | null, next: PlayerView): Feedb
 
   return out;
 }
+
+/**
+ * Welcher Alarm gerade dauerhaft wiederholt wird (oder null):
+ * - Leck im Rumpf: bis es gestopft ist (oder das Spiel endet).
+ * - Besprechung: solange der Alarm läuft, also bis alle „Bin im Meeting“
+ *   gedrückt haben oder die Alarmzeit vorbei ist.
+ */
+export function loopingSound(v: PlayerView | null, now: number): FeedbackEvent | null {
+  if (!v) return null;
+  if (v.phase === 'playing' && v.leak) return 'leak';
+  if (v.phase === 'meeting' && v.meeting?.stage === 'gather' && now < v.meeting.gatherEndsAt)
+    return v.meeting.reason === 'body' ? 'meetingBody' : 'meetingEmergency';
+  return null;
+}

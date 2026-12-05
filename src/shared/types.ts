@@ -37,7 +37,9 @@ export interface GameSettings {
   stormEnabled: boolean;
   /** Sekunden, um bei Sturm einen Raum-Code zu scannen. */
   stormCountdown: number;
-  discussionSeconds: number;
+  /** Sekunden Alarm „Leiche gefunden“, bis alle im Schiffsbauch sind. */
+  gatherSeconds: number;
+  /** Sekunden zum Abstimmen, nachdem jemand „Abstimmen“ gedrückt hat. */
   voteSeconds: number;
   /** Notfall-Besprechungen pro Spieler. */
   emergencyMeetings: number;
@@ -64,8 +66,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   leakCooldown: 240,
   stormEnabled: true,
   stormCountdown: 60,
-  discussionSeconds: 60,
-  voteSeconds: 60,
+  gatherSeconds: 30,
+  voteSeconds: 15,
   emergencyMeetings: 1,
   ghostLieSeconds: 60,
   taskBar: 'always',
@@ -99,20 +101,32 @@ export interface Player {
 
 export type Phase = 'lobby' | 'playing' | 'meeting' | 'ended';
 
+/**
+ * Ablauf einer Besprechung:
+ * gather  = Alarm, alle kommen in den Schiffsbauch („Bin im Meeting“),
+ * discuss = Übersicht, in echt diskutieren, bis jemand „Abstimmen“ drückt,
+ * vote    = kurzer Timer für die geheime Abstimmung.
+ */
+export type MeetingStage = 'gather' | 'discuss' | 'vote';
+
 export interface Meeting {
   reason: 'body' | 'emergency';
   calledBy: string;
-  /** Ab hier wird abgestimmt. */
-  voteStartsAt: number;
-  endsAt: number;
-  /** voterId -> targetId | 'skip' */
+  stage: MeetingStage;
+  /** Ende des Alarms (Stufe gather). */
+  gatherEndsAt: number;
+  /** Ende der Abstimmung, 0 solange noch nicht abgestimmt wird. */
+  voteEndsAt: number;
+  /** Wer „Bin im Meeting“ gedrückt hat. */
+  present: string[];
+  /** voterId -> targetId | 'skip' (Enthaltung) */
   votes: Record<string, string>;
 }
 
 export interface MeetingResult {
   ejectedId: string | null;
   ejectedRole: Role | null;
-  /** targetId|'skip' -> Anzahl Stimmen (ohne Namen der Wähler). */
+  /** targetId|'skip' -> Anzahl Stimmen (ohne Namen der Wähler). 'skip' = Enthaltung, auch wer nicht abgestimmt hat. */
   tally: Record<string, number>;
   until: number;
 }
@@ -164,6 +178,8 @@ export interface PublicPlayer {
   isCaptain: boolean;
   ejected: boolean;
   hasVoted: boolean;
+  /** Hat in der laufenden Besprechung „Bin im Meeting“ gedrückt. */
+  inMeeting: boolean;
   /** Nur gesetzt für Mit-Meuterer oder nach Spielende. */
   role?: Role;
 }
@@ -176,7 +192,7 @@ export interface PlayerView {
   phase: Phase;
   me: Player | null;
   players: PublicPlayer[];
-  meeting: (Omit<Meeting, 'votes'> & { myVote: string | null }) | null;
+  meeting: (Omit<Meeting, 'votes' | 'present'> & { myVote: string | null }) | null;
   lastResult: MeetingResult | null;
   leak: Leak | null;
   leakReadyAt: number;
@@ -200,6 +216,8 @@ export type ClientMsg =
   | { t: 'imDead' }
   | { t: 'report' }
   | { t: 'emergency' }
+  | { t: 'inMeeting' }
+  | { t: 'startVote' }
   | { t: 'vote'; target: string }
   | { t: 'leak' }
   | { t: 'scan'; code: string }

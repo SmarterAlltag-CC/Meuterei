@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { feedbackEvents, isAudible } from './feedback';
+import { feedbackEvents, isAudible, loopingSound } from './feedback';
 import { DEFAULT_SETTINGS, type Player, type PlayerView } from './types';
 
 function me(p: Partial<Player> = {}): Player {
@@ -40,7 +40,7 @@ function view(v: Partial<PlayerView> = {}): PlayerView {
   };
 }
 
-const meeting = (reason: 'body' | 'emergency') => ({ reason, calledBy: 'b', voteStartsAt: 1, endsAt: 2, myVote: null });
+const meeting = (reason: 'body' | 'emergency', stage: 'gather' | 'discuss' | 'vote' = 'gather') => ({ reason, calledBy: 'b', stage, gatherEndsAt: 30_000, voteEndsAt: 0, myVote: null });
 
 describe('feedbackEvents', () => {
   it('meldet beim ersten Zustand nichts', () => {
@@ -73,7 +73,7 @@ describe('feedbackEvents', () => {
 
   it('meldet den eigenen Tod, aber nicht fremde Tode', () => {
     expect(feedbackEvents(view(), view({ me: me({ alive: false }) }))).toEqual(['myDeath']);
-    const others = (alive: boolean) => [{ id: 'b', name: 'Ben', alive, isCaptain: false, ejected: false, hasVoted: false }];
+    const others = (alive: boolean) => [{ id: 'b', name: 'Ben', alive, isCaptain: false, ejected: false, hasVoted: false, inMeeting: false }];
     expect(feedbackEvents(view({ players: others(true) }), view({ players: others(false) }))).toEqual([]);
   });
 
@@ -130,5 +130,27 @@ describe('feedbackEvents', () => {
       );
       for (const h of heard) expect(h).toEqual(heard[0]);
     }
+  });
+});
+
+describe('loopingSound', () => {
+  it('das Leck klingt dauerhaft, bis es gestopft ist', () => {
+    expect(loopingSound(view({ leak: { endsAt: 1, fixed: [true, false] } }), 0)).toBe('leak');
+    expect(loopingSound(view(), 0)).toBeNull();
+  });
+
+  it('der Besprechungs-Alarm klingt nur während der Alarmzeit', () => {
+    const v = view({ phase: 'meeting', meeting: meeting('body') });
+    expect(loopingSound(v, 29_999)).toBe('meetingBody');
+    expect(loopingSound(v, 30_000)).toBeNull();
+    expect(loopingSound(view({ phase: 'meeting', meeting: meeting('emergency') }), 0)).toBe('meetingEmergency');
+  });
+
+  it('sind alle im Schiffsbauch, ist der Alarm still', () => {
+    expect(loopingSound(view({ phase: 'meeting', meeting: meeting('body', 'discuss') }), 0)).toBeNull();
+  });
+
+  it('nach Spielende klingt nichts mehr', () => {
+    expect(loopingSound(view({ phase: 'ended', leak: { endsAt: 1, fixed: [false, false] } }), 0)).toBeNull();
   });
 });

@@ -314,6 +314,24 @@ export function play(ev: FeedbackEvent) {
   }
 }
 
+/** Nur den Klang eines Ereignisses spielen (für Wiederholungen ohne Dauervibration). */
+export function playSound(ev: FeedbackEvent) {
+  const sound = SOUNDS[ev];
+  if (!prefs.sound() || !isAudible(ev) || !sound) return;
+  try {
+    sound();
+  } catch {
+    /* Audio kaputt: Spiel läuft trotzdem weiter */
+  }
+}
+
+/** Abstand, in dem Dauer-Alarme wiederholt werden (etwa die Länge des Klangs). */
+export const LOOP_MS: Partial<Record<FeedbackEvent, number>> = {
+  leak: 2400,
+  meetingBody: 3400,
+  meetingEmergency: 3400,
+};
+
 /** Probehören: nur Ereignisse mit Klang. */
 export const ALL_EVENTS = Object.keys(SOUNDS) as FeedbackEvent[];
 

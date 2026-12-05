@@ -33,13 +33,34 @@ Ziel: Tote sollen nicht gelangweilt herumliegen.
   (gleicher Cooldown wie für Lebende). Tarn-Aufgaben brauchen sie nicht mehr.
 - Geister sehen ihre eigene Rolle offen auf dem Bildschirm.
 
-## Abstimmung im Schiffsbauch (2026-12-05, Tobias)
-- Abgestimmt wird **geheim am eigenen Handy**. Jeder lebende Spieler wählt einen
-  Verdächtigen oder "überspringen".
-- Ein Timer begrenzt die Abstimmung; wer nicht abstimmt, zählt als "überspringen".
-- Danach zeigt die App das Ergebnis: Wer die meisten Stimmen hat, geht über Bord.
-  Bei Gleichstand oder Mehrheit für "überspringen" geht niemand über Bord.
+## Besprechung und Abstimmung im Schiffsbauch (2026-12-05, Tobias; neu gefasst in Ticket 023)
+- **Alarm:** Wird eine Leiche gemeldet oder ein Notfall-Treffen einberufen,
+  zeigen alle Handys den Alarm („Leiche gefunden!“ bzw. „Notfall-Treffen!“)
+  **30 Sekunden** lang (einstellbar), der Ton wird so lange wiederholt.
+- Jeder Lebende drückt im Schiffsbauch **„Bin im Meeting“**. Sind alle da,
+  endet der Alarm sofort. Wer einberuft, gilt schon als da.
+- **Diskussion:** Die App zeigt eine Übersicht aller Spieler und wer noch lebt.
+  Diskutiert wird in echt, ohne Timer.
+- **Abstimmung:** Irgendein Lebender drückt **„Abstimmen“**. Dann läuft ein
+  **15-Sekunden-Timer** (einstellbar). Abgestimmt wird **geheim am eigenen
+  Handy**: einen Verdächtigen oder „Enthalten“. Wer bis zum Ende nicht
+  abstimmt, enthält sich.
+- Über Bord geht nur, wer eine **absolute Mehrheit** hat: mehr als die Hälfte
+  aller lebenden Spieler, Enthaltungen zählen mit. Sonst geht niemand über Bord.
+- Danach zeigt die App, ob ein Meuterer oder Mannschaft erwischt wurde, und das
+  Spiel geht weiter.
 - Wer wen gewählt hat, bleibt geheim.
+
+## Meuterer-Werkzeug und Rollen-Banner (2026-12-05, Tobias)
+- Das Rollen-Banner ist verdeckt („Tippen, um deine Rolle zu sehen“). Erst
+  aufgeklappt zeigt es die Rolle und beim Meuterer die Knöpfe „Gemeuchelt!“ und
+  „Leck schlagen“.
+- Jedes Banner hat links und rechts einen weißen senkrechten Strich. Beim
+  Meuterer ist der **linke dunkler, solange das Entermesser abkühlt**, der
+  **rechte, solange kein neues Leck geht**. So sieht er seine Abklingzeiten auch
+  verdeckt, andere erkennen das mit einem schnellen Blick nicht.
+- Meucheln und Leck schlagen gehen **direkt ab Spielbeginn**. Erst danach
+  beginnt die Abklingzeit.
 
 ## Sonderereignisse (2026-12-05, Tobias: alle drei aus der Vorlage übernehmen)
 - **Leck im Rumpf** (vorher Sabotage): Ein Meuterer löst es aus (mit Cooldown).
@@ -56,6 +77,9 @@ Ziel: Tote sollen nicht gelangweilt herumliegen.
 
 ## Töne und Vibration (2026-12-05)
 - Alle Handys klingen und vibrieren bei Leck, Sturm, Besprechung, Über-Bord und Spielende.
+- Während eines Lecks wiederholt sich der Ton, bis es gestopft ist. Der Alarm
+  einer Besprechung wiederholt sich, bis alle da sind oder die Alarmzeit um ist.
+  (Tobias, Ticket 023)
 - Grundsatz (Tobias, 2026-12-05): Ein Handy macht nur Töne, die **alle** an Bord
   gleichzeitig hören dürfen. Ein Ton, den nur ein einzelnes Handy spielt, verrät im
   Haus, wo gerade etwas Geheimes passiert.

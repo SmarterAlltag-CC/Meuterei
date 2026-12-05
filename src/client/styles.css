@@ -136,7 +136,15 @@ label.check input { width: 22px; height: 22px; }
 .qr { background: white; padding: 10px; border-radius: 12px; align-self: center; line-height: 0; }
 .qr img, .qr canvas { width: 200px; height: 200px; image-rendering: pixelated; }
 
-.role-banner { text-align: center; padding: 20px 14px; border-radius: var(--radius); }
+.role-banner { position: relative; text-align: center; padding: 20px 24px; border-radius: var(--radius); cursor: pointer; }
+.role-banner.covered { background: #ffffff0a; border: 1px solid #ffffff22; }
+/* Weiße Striche links und rechts: beim Meuterer dunkler während der Abklingzeit. */
+.role-banner .edge { position: absolute; top: 12px; bottom: 12px; width: 4px; border-radius: 2px; background: #ffffffd9; transition: background 0.4s; }
+.role-banner .edge.left { left: 8px; }
+.role-banner .edge.right { right: 8px; }
+.role-banner .edge.cooling { background: #ffffff70; }
+.role-banner .mutineer-tools { margin-top: 12px; cursor: default; }
+.role-banner .small { font-size: 0.75rem; margin-top: 8px; }
 .role-banner.crew { background: linear-gradient(180deg, #3a7ca555, #3a7ca511); border: 1px solid var(--wave); }
 .role-banner.mutineer { background: linear-gradient(180deg, #c0392b66, #c0392b11); border: 1px solid var(--blood); }
 .role-banner.ghost { background: #ffffff0a; border: 1px dashed #ffffff33; }
@@ -144,6 +152,7 @@ label.check input { width: 22px; height: 22px; }
 .alarm { position: sticky; top: 0; z-index: 5; text-align: center; padding: 14px; border-radius: var(--radius); font-weight: 800; animation: pulse 1s infinite; }
 .alarm.leak { background: var(--blood); }
 .alarm.storm { background: #4b3f8f; }
+.alarm.meeting { background: var(--blood); display: flex; flex-direction: column; gap: 6px; }
 @keyframes pulse { 50% { filter: brightness(1.35); } }
 
 .overlay { position: fixed; inset: 0; z-index: 20; background: #06111dee; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px); gap: 14px; max-width: 520px; margin: 0 auto; }
