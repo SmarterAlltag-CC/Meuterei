@@ -40,6 +40,15 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
   sofort, wann gemeuchelt wurde. Nur das Opfer hört seinen eigenen Tod, wenn es
   „Ich bin tot“ drückt. Der Meuterer spürt bei „Gemeuchelt!“ nur ein leises Vibrieren.
 
+## Crew-Fortschrittsbalken (2026-12-05)
+- Alle Spieler sehen oben im Spiel einen Balken mit dem Fortschritt der
+  Mannschafts-Aufgaben (Prozent und Anzahl) und ob der Papagei gefunden ist.
+  Tarn-Aufgaben der Meuterer zählen nicht. (Tobias)
+- Der Kapitän stellt beim Anlegen ein, wann der Balken aktualisiert wird:
+  **immer** (Standard, sofort nach jeder Aufgabe), **nur in Besprechungen**
+  (zeigt den Stand beim letzten Treffen im Schiffsbauch) oder **geheim**
+  (erst am Spielende). (Claude, nach dem Vorbild der Vorlage)
+
 ## Siegbedingungen
 - **Mannschaft:** alle Aufgaben der Mannschaft erledigt (auch von Geistern) und
   Papagei gefunden, **oder** alle Meuterer tot bzw. über Bord.

@@ -31,7 +31,7 @@ function view(v: Partial<PlayerView> = {}): PlayerView {
     leak: null,
     leakReadyAt: 0,
     storm: null,
-    taskProgress: { done: 0, total: 3 },
+    taskProgress: { done: 0, total: 3, live: true },
     parrotFound: false,
     winner: null,
     winReason: null,
