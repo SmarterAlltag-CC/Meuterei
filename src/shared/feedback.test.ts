@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { feedbackEvents } from './feedback';
+import { feedbackEvents, isAudible } from './feedback';
 import { DEFAULT_SETTINGS, type Player, type PlayerView } from './types';
 
 function me(p: Partial<Player> = {}): Player {
@@ -101,5 +101,34 @@ describe('feedbackEvents', () => {
 
   it('anderes Spiel: keine Ereignisse', () => {
     expect(feedbackEvents(view({ code: 'XXXX' }), view({ storm: { endsAt: 1, iAmSafe: false } }))).toEqual([]);
+  });
+
+  it('der eigene Tod macht keinen Ton', () => {
+    expect(isAudible('myDeath')).toBe(false);
+  });
+
+  it('hörbare Ereignisse sind auf allen Handys gleich', () => {
+    // Dieselben Spielwechsel aus Sicht verschiedener Spieler: Crew, Meuterer,
+    // Geist und ein Opfer, das gerade stirbt. Hörbar darf nur sein, was alle hören.
+    const players: Array<[Partial<Player>, Partial<Player>]> = [
+      [{}, {}],
+      [{ role: 'mutineer' }, { role: 'mutineer' }],
+      [{ alive: false }, { alive: false }],
+      [{}, { alive: false }],
+    ];
+    const changes: Array<[Partial<PlayerView>, Partial<PlayerView>]> = [
+      [{}, {}],
+      [{}, { leak: { endsAt: 1, fixed: [false, false] } }],
+      [{ leak: { endsAt: 1, fixed: [true, false] } }, {}],
+      [{}, { storm: { endsAt: 1, iAmSafe: false } }],
+      [{}, { phase: 'meeting', meeting: meeting('body') }],
+      [{}, { phase: 'meeting', meeting: meeting('emergency') }],
+    ];
+    for (const [before, after] of changes) {
+      const heard = players.map(([a, b]) =>
+        feedbackEvents(view({ ...before, me: me(a) }), view({ ...after, me: me(b) })).filter(isAudible),
+      );
+      for (const h of heard) expect(h).toEqual(heard[0]);
+    }
   });
 });

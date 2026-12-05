@@ -56,9 +56,13 @@ Ziel: Tote sollen nicht gelangweilt herumliegen.
 
 ## Töne und Vibration (2026-12-05)
 - Alle Handys klingen und vibrieren bei Leck, Sturm, Besprechung, Über-Bord und Spielende.
-- Ein Mord ist **nicht** auf allen Handys zu hören, sonst wüsste das ganze Schiff
-  sofort, wann gemeuchelt wurde. Nur das Opfer hört seinen eigenen Tod, wenn es
-  „Ich bin tot“ drückt. Der Meuterer spürt bei „Gemeuchelt!“ nur ein leises Vibrieren.
+- Grundsatz (Tobias, 2026-12-05): Ein Handy macht nur Töne, die **alle** an Bord
+  gleichzeitig hören dürfen. Ein Ton, den nur ein einzelnes Handy spielt, verrät im
+  Haus, wo gerade etwas Geheimes passiert.
+- Ein Mord macht darum **keinen** Ton, auch nicht beim Opfer. Das Opfer spürt
+  höchstens ein kurzes, leises Vibrieren, der Meuterer bei „Gemeuchelt!“ ebenso.
+  Auch das Ende der Liegezeit im Geister-Modus kommt nur als Vibration.
+- Im Code legt `AUDIBLE` in `src/shared/feedback.ts` fest, welche Ereignisse klingen dürfen.
 
 ## Crew-Fortschrittsbalken (2026-12-05)
 - Alle Spieler sehen oben im Spiel einen Balken mit dem Fortschritt der

@@ -15,6 +15,26 @@ export type FeedbackEvent =
   | 'lose';
 
 /**
+ * Darf das Ereignis einen Ton machen? Nur, wenn es alle an Bord gleichzeitig
+ * hören dürfen. Ein Ton, den nur ein Handy spielt, verrät im Haus, wer gerade
+ * etwas Geheimes erlebt (z. B. ein Opfer, das gemeuchelt wurde). Solche
+ * Ereignisse bekommen höchstens ein kurzes, leises Vibrieren.
+ */
+export const AUDIBLE: Record<FeedbackEvent, boolean> = {
+  leak: true, // alle sehen das Leck
+  leakFixed: true, // alle sehen, dass es gestopft ist
+  storm: true, // alle müssen an Deck
+  meetingBody: true, // Besprechung für alle
+  meetingEmergency: true,
+  ejected: true, // Ergebnis der Abstimmung für alle
+  win: true, // Spielende: Rollen sind ohnehin aufgedeckt
+  lose: true,
+  myDeath: false, // geheim: ein Ton würde die Leiche verraten
+};
+
+export const isAudible = (ev: FeedbackEvent) => AUDIBLE[ev];
+
+/**
  * Ereignisse zwischen zwei Sichten. Beim ersten Zustand (prev = null, z. B. nach
  * Wiederbeitritt) gibt es keine Ereignisse, damit nichts doppelt losgeht.
  *
