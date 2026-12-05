@@ -18,3 +18,4 @@ Ein Ticket pro Datei. Status: `offen`, `in Arbeit`, `erledigt`.
 | [012](012-android-apk.md) | Android-APK | erledigt |
 | [013](013-anleitung.md) | Anleitung für Spielleiter | erledigt |
 | [014](014-zurueck-taste.md) | Android-Zurück-Taste navigiert in der App | erledigt |
+| [016](016-qr-pdf-teilen.md) | QR-Codes als PDF herunterladen und teilen | erledigt |

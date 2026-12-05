@@ -31,6 +31,9 @@ Android die Web-Adresse in Chrome → Menü → „Zum Startbildschirm hinzufüg
    - **Leck A** und **Leck B** → an zwei weit entfernte Stellen hängen,
    - **🦜 Papagei** → an einen Gegenstand kleben, den ihr vor jedem Spiel versteckt.
 
+   Am Handy klappt Drucken oft nicht. Dann **PDF teilen** (z. B. per WhatsApp an
+   jemanden mit Drucker) oder **PDF herunterladen** und das PDF ausdrucken.
+
 ### 3. Spiel starten
 
 1. **Neues Spiel anlegen** → deinen Namen eingeben, Schiff wählen, Räume

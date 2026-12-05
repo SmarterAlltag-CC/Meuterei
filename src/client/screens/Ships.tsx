@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Nav } from '../main';
 import type { Ship } from '../../shared/types';
-import { QR_LEAK, QR_PARROT, QR_ROOM } from '../../shared/game';
 import { api } from '../api';
 import { QrImage, toast, TopBar } from '../ui';
 import { useBack } from '../back';
+import { buildQrPdf, downloadPdf, pdfFileName, printCards, sharePdf } from '../qrpdf';
 
 const tmpId = () => 'new-' + Math.random().toString(36).slice(2, 9);
 
@@ -197,6 +197,29 @@ function PrintCard(props: { title: string; sub: string; data: string; code: stri
 }
 
 function PrintSheet({ ship, onBack }: { ship: Ship; onBack: () => void }) {
+  const [busy, setBusy] = useState<'' | 'teilen' | 'laden'>('');
+  const pdf = useRef<Blob | null>(null);
+  const getPdf = async () => (pdf.current ??= await buildQrPdf(ship));
+
+  const run = async (kind: 'teilen' | 'laden') => {
+    if (busy) return;
+    setBusy(kind);
+    try {
+      const blob = await getPdf();
+      const name = pdfFileName(ship);
+      if (kind === 'teilen') {
+        const r = await sharePdf(blob, name);
+        if (r === 'heruntergeladen') toast('Teilen geht hier nicht, PDF wurde heruntergeladen');
+      } else {
+        toast(await downloadPdf(blob, name));
+      }
+    } catch (e) {
+      toast(`PDF ging nicht: ${(e as Error).message ?? e}`, true);
+    } finally {
+      setBusy('');
+    }
+  };
+
   return (
     <>
       <div class="no-print col">
@@ -205,18 +228,24 @@ function PrintSheet({ ship, onBack }: { ship: Ship; onBack: () => void }) {
           Hänge die Raum-Codes in die Räume. Die beiden Leck-Codes an zwei weit entfernte Stellen. Den Papagei-Code
           klebst du an einen Gegenstand, den ihr vor dem Spiel versteckt.
         </p>
-        <button onClick={() => window.print()}>Drucken</button>
+        <p class="muted">
+          Am einfachsten: PDF per WhatsApp an dich selbst oder an jemanden mit Drucker schicken und dort ausdrucken.
+        </p>
+        <button onClick={() => run('teilen')} disabled={!!busy}>
+          {busy === 'teilen' ? 'PDF wird erstellt …' : 'PDF teilen (WhatsApp, Mail …)'}
+        </button>
+        <button class="secondary" onClick={() => run('laden')} disabled={!!busy}>
+          {busy === 'laden' ? 'PDF wird erstellt …' : 'PDF herunterladen'}
+        </button>
+        <button class="secondary" onClick={() => window.print()}>
+          Direkt drucken
+        </button>
       </div>
       <style>{`.print-grid img{width:100%;height:auto;max-width:180px}`}</style>
       <div class="print-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: '10px' }}>
-        {ship.decks.flatMap((d) =>
-          d.rooms.map((r) => (
-            <PrintCard title={r.name} sub={`${ship.name} · ${d.name}`} data={QR_ROOM + r.code} code={r.code} accent="#1c3a57" />
-          )),
-        )}
-        <PrintCard title="Leck A" sub="Bei Leck-Alarm scannen" data={QR_LEAK + ship.leakCodes[0]} code={ship.leakCodes[0]} accent="#c0392b" />
-        <PrintCard title="Leck B" sub="Bei Leck-Alarm scannen" data={QR_LEAK + ship.leakCodes[1]} code={ship.leakCodes[1]} accent="#c0392b" />
-        <PrintCard title="🦜 Papagei" sub="Verstecken!" data={QR_PARROT + ship.parrotCode} code={ship.parrotCode} accent="#3fa66b" />
+        {printCards(ship).map((c) => (
+          <PrintCard {...c} />
+        ))}
       </div>
     </>
   );
