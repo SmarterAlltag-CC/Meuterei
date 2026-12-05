@@ -35,17 +35,25 @@ jobs:
       - name: Signaturschlüssel bereitstellen
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/meuterei.keystore"
-            echo "MEUTEREI_KEYSTORE=$RUNNER_TEMP/meuterei.keystore" >> "$GITHUB_ENV"
-          else
+          if [ -z "$KEYSTORE_B64" ]; then
             echo "::warning::Kein Secret ANDROID_KEYSTORE_BASE64. Die APK wird mit einem Wegwerf-Schlüssel signiert und lässt sich nicht über eine alte Version installieren."
+            exit 0
           fi
+          # Verzeiht Kopierfehler: Leerzeichen, Zeilenumbrüche und eine mitkopierte
+          # Überschriftszeile (es zählt die letzte nicht leere Zeile).
+          PW=$(printf '%s\n' "$KEYSTORE_PW" | tr -d '\r' | sed '/^[[:space:]]*$/d' | tail -n1 | tr -d '[:space:]')
+          echo "::add-mask::$PW"
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/meuterei.keystore"
+          if ! keytool -list -keystore "$RUNNER_TEMP/meuterei.keystore" -storepass "$PW" -alias meuterei > /dev/null; then
+            echo "::error::Keystore oder Passwort passen nicht. Secrets ANDROID_KEYSTORE_BASE64 und ANDROID_KEYSTORE_PASSWORD prüfen (siehe docs/adr/0003-versionierung.md)."
+            exit 1
+          fi
+          echo "MEUTEREI_KEYSTORE=$RUNNER_TEMP/meuterei.keystore" >> "$GITHUB_ENV"
+          echo "MEUTEREI_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
       - name: APK bauen
         working-directory: android
-        env:
-          MEUTEREI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: >-
           ./gradlew assembleDebug --no-daemon
           -PappVersionCode=${{ steps.v.outputs.build }}
