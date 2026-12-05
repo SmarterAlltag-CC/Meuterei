@@ -4,6 +4,7 @@ import './styles.css';
 import { storage } from './api';
 import { installBackButton, useBack } from './back';
 import { ToastHost } from './ui';
+import { initSound } from './sound';
 import { Home } from './screens/Home';
 import { Ships } from './screens/Ships';
 import { CreateGame } from './screens/CreateGame';
@@ -78,6 +79,7 @@ function App() {
 }
 
 installBackButton();
+initSound();
 render(<App />, document.getElementById('app')!);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.includes('localhost')) {

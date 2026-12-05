@@ -54,8 +54,11 @@ unter [Releases](https://github.com/SmarterAlltag-CC/meuterei/releases).
   lösen. Nebenbei den Papagei suchen.
 - **Meuterer:** Opfer an der Schulter antippen, dann **„Gemeuchelt!“** drücken
   (startet die Wartezeit). Mit **„Leck schlagen“** einen Alarm auslösen.
-- **Opfer** legen sich hin und drücken **„Ich bin tot“**. Als Geist dürfen sie
-  weiter Aufgaben machen, aber nicht mehr reden.
+- **Opfer** legen sich hin und drücken **„Ich bin tot“**. Sie bleiben still
+  liegen, bis das Handy nach der eingestellten Liegezeit ein Signal gibt (oder
+  eine Besprechung beginnt). Danach spuken sie als **Geist**
+  weiter: Aufgaben machen (zählen für die Mannschaft), Geister-Meuterer dürfen
+  Lecks schlagen. Geister reden nicht und stimmen nicht ab.
 - Wer eine Leiche findet, drückt **„Leiche gefunden“**. Alle treffen sich im
   **Schiffsbauch**, diskutieren und stimmen dann geheim am Handy ab.
 - **Leck:** Beide Leck-Codes müssen rechtzeitig gescannt werden, sonst sinkt das

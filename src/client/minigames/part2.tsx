@@ -1,10 +1,11 @@
 // Minispiele Teil 2 (Ticket 007).
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { toast } from '../ui';
+import { vibrate } from '../sound';
 import type { MinigameProps } from './index';
 
 const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
-const buzz = (ms: number | number[] = 15) => navigator.vibrate?.(ms);
+const buzz = (ms: number | number[] = 15) => vibrate(ms);
 
 /** 4 Taue spleißen: jedes Tau mit der Klampe gleicher Farbe verbinden. */
 const ROPE_COLORS = ['#e74c3c', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6', '#e67e22', '#ecf0f1', '#1abc9c', '#ff6fb5', '#8d6e63'];

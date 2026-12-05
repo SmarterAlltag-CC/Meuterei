@@ -4,11 +4,12 @@ import {
   angleDiff, bailLevel, compassHeading, courseName, createShakeDetector, randomCourses, randomKnot,
   type KnotStep, type OrientationReading,
 } from '../../shared/minigames';
+import { vibrate } from '../sound';
 import { toast } from '../ui';
 import type { MinigameProps } from './index';
 import { orientationEventName, requestSensors } from './sensors';
 
-const buzz = (ms: number | number[] = 15) => navigator.vibrate?.(ms);
+const buzz = (ms: number | number[] = 15) => vibrate(ms);
 
 /** 17 Knoten binden: Seil nach Vorlage über bzw. unter sechs Pfosten führen. */
 const POSTS = 6;

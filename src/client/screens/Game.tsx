@@ -7,6 +7,9 @@ import { connect, PUBLIC_URL, storage, type Connection } from '../api';
 import { fmtSecs, QrImage, QrScanner, secondsLeft, toast, TopBar, useNow } from '../ui';
 import { MinigameHost } from '../minigames';
 import { useBack } from '../back';
+import { feedbackEvents } from '../../shared/feedback';
+import { keepAwake, play, vibrate } from '../sound';
+import { SoundSettings } from '../SoundSettings';
 
 export function Game({ nav, code, name }: { nav: Nav; code: string; name: string }) {
   const [view, setView] = useState<PlayerView | null>(null);
@@ -14,11 +17,16 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
   const [online, setOnline] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [taskIndex, setTaskIndex] = useState<number | null>(null);
+  const [showSound, setShowSound] = useState(false);
   const conn = useRef<Connection | null>(null);
+  const lastView = useRef<PlayerView | null>(null);
 
   useEffect(() => {
     const c = connect(code, name, {
       onState: (v, o) => {
+        // Ton und Vibration bei Sabotage, Besprechung, Tod und Spielende.
+        for (const ev of feedbackEvents(lastView.current, v)) play(ev);
+        lastView.current = v;
         setView(v);
         setOffset(o);
       },
@@ -46,15 +54,12 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
   useBack(taskIndex !== null, () => setTaskIndex(null));
   const now = useNow(offset);
 
-  // Vibrieren bei neuen Alarmen.
-  const alarmKey = `${view?.phase}|${!!view?.leak}|${!!view?.storm}`;
-  const prevAlarm = useRef(alarmKey);
+  // Bildschirm anlassen, solange das Spiel läuft (sonst schläft die App ein).
+  const running = view?.phase === 'playing' || view?.phase === 'meeting';
   useEffect(() => {
-    if (prevAlarm.current !== alarmKey && (view?.leak || view?.storm || view?.phase === 'meeting')) {
-      navigator.vibrate?.([300, 100, 300, 100, 300]);
-    }
-    prevAlarm.current = alarmKey;
-  }, [alarmKey]);
+    keepAwake(running);
+    return () => keepAwake(false);
+  }, [running]);
 
   // Minispiel schließen, wenn das Spiel nicht mehr läuft.
   useEffect(() => {
@@ -113,12 +118,16 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
       <h2 class="grow">{me.name}</h2>
       {me.isCaptain && <span class="pill gold">Kapitän</span>}
       <span class="pill">{view.code}</span>
+      <button class="ghost small" style={{ flex: '0 0 auto' }} title="Ton & Vibration" onClick={() => setShowSound(!showSound)}>
+        {showSound ? '✕' : '🔊'}
+      </button>
     </div>
   );
 
   return (
     <>
       {header}
+      {showSound && <SoundSettings inGame={running} />}
       {view.phase !== 'lobby' && <CrewProgress view={view} />}
       {view.phase === 'lobby' && <Lobby view={view} send={send} />}
       {view.phase === 'playing' && <Playing view={view} now={now} send={send} onScan={() => setScanning(true)} onTask={setTaskIndex} />}
@@ -196,6 +205,20 @@ function Playing(props: {
   const cur = curIdx >= 0 ? me.tasks[curIdx] : null;
   const curRoom = cur && view.rooms.find((r) => r.id === cur.roomId);
   const allies = view.players.filter((p) => p.role === 'mutineer' && p.id !== me.id);
+  const ghost = !me.alive;
+  const lying = ghost && !!me.lyingUntil && now < me.lyingUntil;
+  const lieLeft = lying ? secondsLeft(me.lyingUntil!, now) : 0;
+
+  // Signal, sobald die Liegezeit vorbei ist: ab jetzt als Geist weiterspielen.
+  const wasLying = useRef(lying);
+  useEffect(() => {
+    if (wasLying.current && !lying && ghost) {
+      // Bewusst ohne Ton: sonst hört man im Raum, dass hier eine Leiche lag.
+      vibrate([200, 100, 200, 100, 600]);
+      toast('👻 Steh leise auf: Du spukst jetzt als Geist weiter!');
+    }
+    wasLying.current = lying;
+  }, [lying]);
 
   return (
     <>
@@ -221,10 +244,20 @@ function Playing(props: {
         onClick={() => setReveal(!reveal)}
         style={!reveal && me.alive ? { background: '#ffffff0a', border: '1px solid #ffffff22' } : {}}
       >
-        {!me.alive ? (
+        {ghost ? (
           <>
-            <h2>👻 Du bist ein Geist</h2>
-            <p class="muted">Du kannst weiter Aufgaben erledigen, aber nicht mehr reden oder abstimmen.</p>
+            <h2>👻 Du bist ein Geist {mut ? '(Meuterer)' : '(Mannschaft)'}</h2>
+            {lying ? (
+              <p class="muted">
+                Bleib still liegen. Nach dem Signal stehst du leise auf und spukst als Geist weiter.
+              </p>
+            ) : (
+              <p class="muted">
+                {mut
+                  ? 'Meucheln kannst du nicht mehr, aber du kannst weiter Lecks schlagen. Kein Wort zu den Lebenden!'
+                  : 'Erledige weiter deine Aufgaben, sie zählen für die Mannschaft. Kein Wort zu den Lebenden!'}
+              </p>
+            )}
           </>
         ) : reveal ? (
           <>
@@ -242,26 +275,35 @@ function Playing(props: {
         )}
       </div>
 
-      <div class="card brass">
-        <h3>{mut ? 'Deine Tarn-Aufgabe' : 'Deine aktuelle Aufgabe'}</h3>
-        {cur && curRoom ? (
-          <>
-            <p style={{ fontSize: '1.3rem', fontWeight: 700 }}>📍 {curRoom.name}</p>
-            <p class="muted">
-              {minigameInfo(cur.minigame).name} · Aufgabe {curIdx + 1} von {me.tasks.length}
-            </p>
-          </>
-        ) : (
-          <p>Alle Aufgaben erledigt! 🎉</p>
-        )}
-      </div>
+      {lying ? (
+        <div class="card">
+          <p style={{ fontSize: '1.3rem', fontWeight: 700 }}>☠ Liegen bleiben: {fmtSecs(lieLeft)}</p>
+          <p class="muted">Scannen und Aufgaben sind so lange gesperrt. Beginnt vorher eine Besprechung, darfst du sofort aufstehen.</p>
+        </div>
+      ) : ghost && mut ? null : (
+        <div class="card brass">
+          <h3>{mut ? 'Deine Tarn-Aufgabe' : 'Deine aktuelle Aufgabe'}</h3>
+          {cur && curRoom ? (
+            <>
+              <p style={{ fontSize: '1.3rem', fontWeight: 700 }}>📍 {curRoom.name}</p>
+              <p class="muted">
+                {minigameInfo(cur.minigame).name} · Aufgabe {curIdx + 1} von {me.tasks.length}
+              </p>
+            </>
+          ) : (
+            <p>Alle Aufgaben erledigt! 🎉</p>
+          )}
+        </div>
+      )}
 
-      {mut && me.alive && <MutineerPanel view={view} now={now} send={send} />}
+      {mut && !lying && <MutineerPanel view={view} now={now} send={send} ghost={ghost} />}
 
       <div class="spacer" />
-      <button class="big" onClick={props.onScan}>
-        📷 QR-Code scannen
-      </button>
+      {!lying && (
+        <button class="big" onClick={props.onScan}>
+          📷 QR-Code scannen
+        </button>
+      )}
       {me.alive && (
         <div class="row">
           <button class="danger" onClick={() => send({ t: 'report' })}>
@@ -345,29 +387,47 @@ function CrewProgress({ view }: { view: PlayerView }) {
   );
 }
 
-function MutineerPanel({ view, now, send }: { view: PlayerView; now: number; send: (m: ClientMsg) => void }) {
+function MutineerPanel({
+  view,
+  now,
+  send,
+  ghost,
+}: {
+  view: PlayerView;
+  now: number;
+  send: (m: ClientMsg) => void;
+  ghost: boolean;
+}) {
   const me = view.me!;
   const killIn = secondsLeft(me.killReadyAt, now);
   const leakIn = secondsLeft(view.leakReadyAt, now);
   const busy = !!view.leak || !!view.storm;
   return (
     <div class="card danger">
-      <h3>🏴‍☠️ Meuterer-Werkzeug</h3>
+      <h3>{ghost ? '👻 Geister-Meuterer' : '🏴‍☠️ Meuterer-Werkzeug'}</h3>
       <div class="row">
-        <button
-          class="danger"
-          disabled={killIn > 0}
-          onClick={() => send({ t: 'kill' })}
-          title="Nach einem Mord drücken, damit die Abklingzeit startet"
-        >
-          {killIn > 0 ? `Entermesser: ${fmtSecs(killIn)}` : '🗡 Gemeuchelt!'}
-        </button>
+        {!ghost && (
+          <button
+            class="danger"
+            disabled={killIn > 0}
+            onClick={() => {
+              // Nur leise Vibration: ein Ton würde den Meuterer verraten.
+              vibrate([40, 40, 40]);
+              send({ t: 'kill' });
+            }}
+            title="Nach einem Mord drücken, damit die Abklingzeit startet"
+          >
+            {killIn > 0 ? `Entermesser: ${fmtSecs(killIn)}` : '🗡 Gemeuchelt!'}
+          </button>
+        )}
         <button class="secondary" disabled={leakIn > 0 || busy} onClick={() => send({ t: 'leak' })}>
           {leakIn > 0 ? `Leck: ${fmtSecs(leakIn)}` : '💧 Leck schlagen'}
         </button>
       </div>
       <p class="muted" style={{ fontSize: '0.75rem' }}>
-        Tippe jemandem auf die Schulter, dann drück „Gemeuchelt!“. Danach musst du warten.
+        {ghost
+          ? 'Als Geist kannst du nur noch Lecks schlagen.'
+          : 'Tippe jemandem auf die Schulter, dann drück „Gemeuchelt!“. Danach musst du warten.'}
       </p>
     </div>
   );

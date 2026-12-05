@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import QRCode from 'qrcode';
+import { vibrate } from './sound';
 import jsQR from 'jsqr';
 
 export function TopBar(props: { title: string; onBack?: () => void; right?: ComponentChildren }) {
@@ -50,7 +51,7 @@ export function toast(text: string, err = false) {
   toastListeners.forEach((l) => l({ text, err }));
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastListeners.forEach((l) => l(null)), 3200);
-  if (navigator.vibrate) navigator.vibrate(err ? [80, 60, 80] : 40);
+  vibrate(err ? [80, 60, 80] : 40);
 }
 
 export function ToastHost() {
