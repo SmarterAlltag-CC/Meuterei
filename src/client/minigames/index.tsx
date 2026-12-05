@@ -4,6 +4,7 @@ import { minigameInfo } from '../../shared/minigames';
 import { TopBar } from '../ui';
 import { Cannon, Cargo, Chest, Helm, Inspect, Lookout, Pump, Winch } from './part1';
 import { Chart, Colors, Cook, Kraken, Memory, Ropes, Sails, SortCargo } from './part2';
+import { Bail, Compass, Knot } from './part3';
 
 export interface MinigameProps {
   onDone: () => void;
@@ -31,6 +32,9 @@ const REGISTRY: Record<string, FunctionComponent<MinigameProps>> = {
   memory: Memory,
   colors: Colors,
   cook: Cook,
+  knot: Knot,
+  compass: Compass,
+  bail: Bail,
 };
 
 export function MinigameHost(props: MinigameProps & { id: string; onCancel: () => void }) {
