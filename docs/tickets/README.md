@@ -14,6 +14,6 @@ Ein Ticket pro Datei. Status: `offen`, `in Arbeit`, `erledigt`.
 | [008](008-minispiel-tester.md) | Minispiel-Tester | erledigt |
 | [009](009-pwa.md) | Web-App installierbar machen | in Arbeit (Kamera-Test auf echtem iPhone offen) |
 | [010](010-e2e-test.md) | Ende-zu-Ende-Test lokal | erledigt |
-| [011](011-deployment.md) | Auf Cloudflare veröffentlichen | in Arbeit (wartet auf Cloudflare-Secrets von Tobias) |
-| [012](012-android-apk.md) | Android-APK | in Arbeit (wartet auf 011) |
+| [011](011-deployment.md) | Auf Cloudflare veröffentlichen | erledigt |
+| [012](012-android-apk.md) | Android-APK | erledigt |
 | [013](013-anleitung.md) | Anleitung für Spielleiter | erledigt |

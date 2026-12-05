@@ -4,8 +4,7 @@ Ein Real-Life-Spiel für Haus, Gemeindehaus oder Zeltlager: Die Mannschaft
 erledigt Aufgaben in echten Räumen, die Meuterer sabotieren und meucheln heimlich.
 Wer an Bord führt Böses im Schilde?
 
-- **Spielen im Browser / auf dem iPhone:** `<ADRESSE>` (steht nach dem ersten
-  Deployment hier)
+- **Spielen im Browser / auf dem iPhone:** https://meuterei.printedwordclock.workers.dev
 - **Android-App:** [neueste APK herunterladen](https://github.com/SmarterAlltag-CC/meuterei/releases/tag/neueste)
 
 ---
@@ -83,5 +82,5 @@ Entscheidungen: [docs/adr/](docs/adr/)
 
 Veröffentlicht wird automatisch per GitHub Action auf Cloudflare, sobald die
 Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` gesetzt sind. Die
-Android-APK baut eine zweite Action; sie braucht die Repo-Variable
-`MEUTEREI_URL` mit der Server-Adresse.
+Android-APK baut eine zweite Action; die Server-Adresse steht in
+`.github/workflows/apk.yml` (überschreibbar mit der Repo-Variable `MEUTEREI_URL`).

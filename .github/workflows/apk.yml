@@ -15,8 +15,8 @@ jobs:
       # Öffentliche Adresse des Servers, als Repo-Variable MEUTEREI_URL hinterlegt
       # (z. B. https://meuterei.<name>.workers.dev). Ohne sie baut die APK trotzdem,
       # kann sich aber nicht mit einem Spiel verbinden.
-      VITE_API_BASE: ${{ vars.MEUTEREI_URL }}
-      VITE_PUBLIC_URL: ${{ vars.MEUTEREI_URL }}
+      VITE_API_BASE: ${{ vars.MEUTEREI_URL || 'https://meuterei.printedwordclock.workers.dev' }}
+      VITE_PUBLIC_URL: ${{ vars.MEUTEREI_URL || 'https://meuterei.printedwordclock.workers.dev' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
