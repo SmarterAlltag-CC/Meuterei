@@ -54,6 +54,12 @@ Ziel: Tote sollen nicht gelangweilt herumliegen.
   Mannschaft**: Sie gewinnt durch Aufgaben nur, wenn alle Aufgaben erledigt
   **und** der Papagei gefunden ist. (Tobias, 2026-12-05)
 
+## Töne und Vibration (2026-12-05)
+- Alle Handys klingen und vibrieren bei Leck, Sturm, Besprechung, Über-Bord und Spielende.
+- Ein Mord ist **nicht** auf allen Handys zu hören, sonst wüsste das ganze Schiff
+  sofort, wann gemeuchelt wurde. Nur das Opfer hört seinen eigenen Tod, wenn es
+  „Ich bin tot“ drückt. Der Meuterer spürt bei „Gemeuchelt!“ nur ein leises Vibrieren.
+
 ## Crew-Fortschrittsbalken (2026-12-05)
 - Alle Spieler sehen oben im Spiel einen Balken mit dem Fortschritt der
   Mannschafts-Aufgaben (Prozent und Anzahl) und ob der Papagei gefunden ist.

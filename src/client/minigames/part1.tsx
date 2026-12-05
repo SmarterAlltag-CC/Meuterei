@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { QR_ROOM } from '../../shared/game';
 import { QrImage, QrScanner, toast } from '../ui';
+import { vibrate } from '../sound';
 import type { MinigameProps } from './index';
 
 const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
-const buzz = (ms: number | number[] = 15) => navigator.vibrate?.(ms);
+const buzz = (ms: number | number[] = 15) => vibrate(ms);
 
 /** 1 Lenzpumpe: 50x tippen. */
 export function Pump({ onDone }: MinigameProps) {
