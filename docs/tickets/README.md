@@ -19,3 +19,4 @@ Ein Ticket pro Datei. Status: `offen`, `in Arbeit`, `erledigt`.
 | [013](013-anleitung.md) | Anleitung für Spielleiter | erledigt |
 | [014](014-zurueck-taste.md) | Android-Zurück-Taste navigiert in der App | erledigt |
 | [015](015-app-icon.md) | App-Icon | erledigt |
+| [017](017-versionierung.md) | Versionierung für App und APK | erledigt |
