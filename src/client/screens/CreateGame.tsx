@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Nav } from '../main';
-import { DEFAULT_SETTINGS, type GameSettings, type Ship } from '../../shared/types';
+import { DEFAULT_SETTINGS, type GameSettings, type Ship, type TaskBarMode } from '../../shared/types';
 import { api, storage } from '../api';
 import { toast, TopBar } from '../ui';
 
@@ -129,6 +129,17 @@ export function CreateGame({ nav }: { nav: Nav }) {
             onChange={() => setSettings({ ...settings, stormEnabled: !settings.stormEnabled })}
           />
           Sturm-Alarme (alle 3 bis 8 Minuten)
+        </label>
+        <label>
+          Crew-Fortschrittsbalken
+          <select
+            value={settings.taskBar}
+            onChange={(e) => setSettings({ ...settings, taskBar: (e.target as HTMLSelectElement).value as TaskBarMode })}
+          >
+            <option value="always">Immer sichtbar (sofort nach jeder Aufgabe)</option>
+            <option value="meetings">Nur in Besprechungen aktualisieren</option>
+            <option value="never">Geheim (erst am Spielende)</option>
+          </select>
         </label>
       </div>
 
