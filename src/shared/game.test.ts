@@ -1,0 +1,246 @@
+import { describe, expect, it } from 'vitest';
+import * as G from './game';
+import type { GameState, Room } from './types';
+
+function seeded(seed = 1) {
+  let x = seed;
+  return () => {
+    x = (x * 16807) % 2147483647;
+    return (x - 1) / 2147483646;
+  };
+}
+
+const rooms: Room[] = [
+  { id: 'r1', name: 'Kombüse', code: 'AAAAAA' },
+  { id: 'r2', name: 'Kajüte', code: 'BBBBBB' },
+  { id: 'r3', name: 'Laderaum', code: 'CCCCCC' },
+];
+
+function setup(n = 5, settings = {}): GameState {
+  const s = G.createGame({
+    code: 'ABC123',
+    captainKey: 'key',
+    shipId: 's',
+    shipName: 'Testschiff',
+    rooms,
+    parrotCode: 'PPPPPP',
+    leakCodes: ['LEAK01', 'LEAK02'],
+    settings,
+  });
+  G.join(s, 'p0', 'Kapitän', 'key');
+  for (let i = 1; i < n; i++) G.join(s, `p${i}`, `Spieler ${i}`, undefined);
+  return s;
+}
+
+const mutineer = (s: GameState) => s.players.find((p) => p.role === 'mutineer')!;
+const crew = (s: GameState) => s.players.filter((p) => p.role === 'crew');
+
+describe('Lobby', () => {
+  it('erkennt den Kapitän am Schlüssel', () => {
+    const s = setup(3);
+    expect(s.players[0].isCaptain).toBe(true);
+    expect(s.players[1].isCaptain).toBe(false);
+  });
+
+  it('lehnt doppelte Namen ab', () => {
+    const s = setup(2);
+    expect(() => G.join(s, 'x', 'spieler 1', undefined)).toThrow(G.GameError);
+  });
+
+  it('lässt bekannte Spieler wieder rein', () => {
+    const s = setup(3);
+    G.start(s, 'p0', 0, seeded());
+    expect(G.join(s, 'p1', 'egal', undefined).id).toBe('p1');
+    expect(() => G.join(s, 'neu', 'Neu', undefined)).toThrow();
+  });
+
+  it('nur der Kapitän startet, ab 3 Spielern', () => {
+    const s = setup(2);
+    expect(() => G.start(s, 'p0', 0, seeded())).toThrow(/mindestens 3/);
+    G.join(s, 'p2', 'Drei', undefined);
+    expect(() => G.start(s, 'p1', 0, seeded())).toThrow(/Kapitän/);
+    G.start(s, 'p0', 0, seeded());
+    expect(s.phase).toBe('playing');
+  });
+});
+
+describe('Start', () => {
+  it('verteilt Rollen und Aufgaben', () => {
+    const s = setup(6, { mutineers: 2, tasksPerPlayer: 4 });
+    G.start(s, 'p0', 0, seeded());
+    expect(s.players.filter((p) => p.role === 'mutineer')).toHaveLength(2);
+    for (const p of s.players) expect(p.tasks).toHaveLength(4);
+  });
+
+  it('begrenzt Meuterer auf eine Minderheit', () => {
+    const s = setup(3, { mutineers: 3 });
+    G.start(s, 'p0', 0, seeded());
+    expect(s.players.filter((p) => p.role === 'mutineer')).toHaveLength(1);
+  });
+});
+
+describe('Sicht', () => {
+  it('verrät Crew-Mitgliedern keine Rollen', () => {
+    const s = setup(5);
+    G.start(s, 'p0', 0, seeded());
+    const c = crew(s)[0];
+    const v = G.viewFor(s, c.id, 0);
+    expect(v.players.every((p) => p.role === undefined)).toBe(true);
+  });
+
+  it('Meuterer kennen ihre Mit-Meuterer', () => {
+    const s = setup(7, { mutineers: 2 });
+    G.start(s, 'p0', 0, seeded());
+    const m = mutineer(s);
+    const v = G.viewFor(s, m.id, 0);
+    expect(v.players.filter((p) => p.role === 'mutineer')).toHaveLength(2);
+    expect(v.players.filter((p) => p.role === 'crew')).toHaveLength(0);
+  });
+});
+
+describe('Tod und Sieg', () => {
+  it('Meuterer gewinnen bei Gleichstand der Lebenden', () => {
+    const s = setup(4);
+    G.start(s, 'p0', 0, seeded());
+    const [a, b] = crew(s);
+    G.markDead(s, a.id, 1);
+    expect(s.phase).toBe('playing');
+    G.markDead(s, b.id, 2);
+    expect(s.phase).toBe('ended');
+    expect(s.winner).toBe('mutineers');
+  });
+
+  it('Kapitän kann einen Tod rückgängig machen', () => {
+    const s = setup(5);
+    G.start(s, 'p0', 0, seeded());
+    const c = crew(s)[1];
+    G.markDead(s, c.id, 1);
+    G.apply(s, 'p0', { t: 'captainSetAlive', playerId: c.id, alive: true }, 2, seeded());
+    expect(c.alive).toBe(true);
+  });
+
+  it('Mannschaft gewinnt mit allen Aufgaben (auch von Geistern) plus Papagei', () => {
+    const s = setup(4, { tasksPerPlayer: 2 });
+    G.start(s, 'p0', 0, seeded());
+    const cs = crew(s);
+    G.markDead(s, cs[0].id, 1);
+    for (const c of cs) {
+      G.completeTask(s, c.id, 0, 2);
+      G.completeTask(s, c.id, 1, 3);
+    }
+    expect(s.phase).toBe('playing');
+    G.scan(s, cs[1].id, G.QR_PARROT + 'PPPPPP', 4, seeded());
+    expect(s.winner).toBe('crew');
+  });
+
+  it('Aufgaben müssen der Reihe nach erledigt werden', () => {
+    const s = setup(4);
+    G.start(s, 'p0', 0, seeded());
+    expect(() => G.completeTask(s, crew(s)[0].id, 1, 1)).toThrow();
+  });
+});
+
+describe('Abstimmung', () => {
+  function meeting() {
+    const s = setup(5, { discussionSeconds: 10, voteSeconds: 30 });
+    G.start(s, 'p0', 0, seeded());
+    G.callMeeting(s, crew(s)[0].id, 'emergency', 1000);
+    return s;
+  }
+
+  it('erst nach der Diskussion abstimmen', () => {
+    const s = meeting();
+    expect(() => G.vote(s, 'p1', 'skip', 5000)).toThrow(/noch nicht/);
+  });
+
+  it('Mehrheit wirft über Bord, Ende sobald alle gewählt haben', () => {
+    const s = meeting();
+    const m = mutineer(s);
+    for (const p of s.players) G.vote(s, p.id, p.id === m.id ? 'skip' : m.id, 12_000);
+    expect(m.alive).toBe(false);
+    expect(m.ejected).toBe(true);
+    expect(s.lastResult?.ejectedRole).toBe('mutineer');
+    expect(s.winner).toBe('crew');
+  });
+
+  it('bei Gleichstand geht niemand über Bord', () => {
+    const s = meeting();
+    const [a, b] = crew(s);
+    G.vote(s, 'p0', a.id, 12_000);
+    G.vote(s, 'p1', b.id, 12_000);
+    G.tick(s, 1000 + 40_000, seeded());
+    expect(s.lastResult?.ejectedId).toBeNull();
+    expect(s.phase).toBe('playing');
+  });
+
+  it('Notfall-Besprechungen sind begrenzt', () => {
+    const s = meeting();
+    G.finishMeeting(s, 50_000);
+    expect(() => G.callMeeting(s, crew(s)[0].id, 'emergency', 60_000)).toThrow(/keine Notfall/);
+  });
+
+  it('Geister stimmen nicht ab', () => {
+    const s = meeting();
+    const c = crew(s)[1];
+    G.markDead(s, c.id, 2000);
+    expect(() => G.vote(s, c.id, 'skip', 12_000)).toThrow(/Geister/);
+  });
+});
+
+describe('Scannen', () => {
+  it('startet die aktuelle Aufgabe im richtigen Raum', () => {
+    const s = setup(4);
+    G.start(s, 'p0', 0, seeded());
+    const c = crew(s)[0];
+    const room = rooms.find((r) => r.id === c.tasks[0].roomId)!;
+    const out = G.scan(s, c.id, G.QR_ROOM + room.code, 1, seeded());
+    expect(out.ok).toBe(true);
+    expect(out.taskIndex).toBe(0);
+  });
+
+  it('Leck: beide Stellen müssen gestopft werden, sonst gewinnen Meuterer', () => {
+    const s = setup(4, { leakCooldown: 30 });
+    G.start(s, 'p0', 0, seeded());
+    const m = mutineer(s);
+    const c = crew(s)[0];
+    expect(() => G.startLeak(s, m.id, 1000)).toThrow(/noch nicht/);
+    G.startLeak(s, m.id, 31_000);
+    G.scan(s, c.id, G.QR_LEAK + 'LEAK01', 32_000, seeded());
+    expect(s.leak?.fixed).toEqual([true, false]);
+    G.scan(s, c.id, G.QR_LEAK + 'LEAK02', 33_000, seeded());
+    expect(s.leak).toBeNull();
+    G.startLeak(s, m.id, 70_000);
+    G.scan(s, c.id, G.QR_LEAK + 'LEAK01', 71_000, seeded());
+    G.tick(s, 70_000 + 46_000, seeded());
+    expect(s.winner).toBe('mutineers');
+  });
+
+  it('Sturm spült alle weg, die keinen Raum scannen', () => {
+    const s = setup(6, { stormCountdown: 60 });
+    G.start(s, 'p0', 0, seeded());
+    const t = s.nextStormAt;
+    G.tick(s, t, seeded());
+    expect(s.storm).not.toBeNull();
+    for (const p of s.players.slice(0, 5)) G.scan(s, p.id, G.QR_ROOM + 'AAAAAA', t + 1000, seeded());
+    G.tick(s, t + 61_000, seeded());
+    expect(s.players[5].alive).toBe(false);
+    expect(s.players[0].alive).toBe(true);
+  });
+
+  it('Papagei kann nur einmal gefunden werden', () => {
+    const s = setup(6);
+    G.start(s, 'p0', 0, seeded());
+    expect(G.scan(s, 'p1', G.QR_PARROT + 'PPPPPP', 1, seeded()).ok).toBe(true);
+    expect(G.scan(s, 'p2', G.QR_PARROT + 'PPPPPP', 2, seeded()).ok).toBe(false);
+    expect(G.viewFor(s, 'p3', 2).parrotFound).toBe(true);
+  });
+
+  it('Ankerwinde: ein anderer Spieler scannt den Hilfe-Code', () => {
+    const s = setup(4);
+    G.start(s, 'p0', 0, seeded());
+    const [a, b] = crew(s);
+    a.tasks[0].minigame = 'winch';
+    expect(G.scan(s, b.id, G.QR_HELP + a.id, 1, seeded()).ok).toBe(true);
+    expect(a.tasks[0].done).toBe(true);
+  });
+});

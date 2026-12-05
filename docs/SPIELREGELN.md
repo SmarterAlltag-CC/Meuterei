@@ -23,22 +23,20 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
 
 ## Sonderereignisse (2026-12-05, Tobias: alle drei aus der Vorlage übernehmen)
 - **Leck im Rumpf** (vorher Sabotage): Ein Meuterer löst es aus (mit Cooldown).
-  Die Mannschaft muss innerhalb des Countdowns den QR-Code im betroffenen Raum
-  scannen. Gelingt das nicht, gewinnen die Meuterer.
+  Im Schiff hängen **zwei eigene Leck-QR-Codes**. Beide müssen innerhalb des
+  Countdowns von lebenden Spielern gescannt werden. Gelingt das nicht, sinkt das
+  Schiff und die Meuterer gewinnen. (Tobias, 2026-12-05)
 - **Sturm – alle an Deck!** (vorher Sauerstoff-Alarm): kommt zufällig alle 3 bis
   8 Minuten. Jeder Lebende muss innerhalb des Countdowns einen beliebigen
   Raum-QR-Code scannen, sonst geht er über Bord (stirbt).
-- **Der Papagei** (vorher Kuscheltier): Ein echter Gegenstand wird versteckt.
-  Wer ihn findet, scannt seinen QR-Code. Die Wirkung wie in der Vorlage wird beim
-  Bau aus der Vorlage übernommen und hier nachgetragen.
+- **Der Papagei** (vorher Kuscheltier): Ein echter Gegenstand mit eigenem
+  QR-Code wird versteckt. Ihn zu finden ist **Teil der Siegbedingung der
+  Mannschaft**: Sie gewinnt durch Aufgaben nur, wenn alle Aufgaben erledigt
+  **und** der Papagei gefunden ist. (Tobias, 2026-12-05)
 
-## Kapitän (2026-12-05, Tobias)
-- Wer das Spiel anlegt, ist Kapitän und **spielt als normaler Spieler mit**.
-  Er bekommt eine geheime Rolle wie alle anderen.
-- Seine Extra-Knöpfe (Tote korrigieren, Spiel abbrechen, Sieg ausrufen) zeigen
-  niemals Rollen anderer Spieler an.
-
-## Schiffe und Raum-QR-Codes (2026-12-05, Tobias)
-- Keine Übernahme der Base44-Gebäude und -Codes. Schiffe (Gebäude), Decks
-  (Stockwerke) und Räume werden in Meuterei neu angelegt.
-- Die App erzeugt für jeden Raum einen QR-Code im Schiffs-Look zum Ausdrucken.
+## Siegbedingungen
+- **Mannschaft:** alle Aufgaben der Mannschaft erledigt (auch von Geistern) und
+  Papagei gefunden, **oder** alle Meuterer tot bzw. über Bord.
+- **Meuterer:** so viele lebende Meuterer wie lebende Mannschaft, **oder** ein
+  Leck wird nicht rechtzeitig gestopft.
+- Der Kapitän kann das Spiel jederzeit für eine Seite beenden.

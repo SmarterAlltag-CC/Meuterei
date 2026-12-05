@@ -1,0 +1,193 @@
+// Gemeinsame Typen für Server (Durable Object) und Client.
+
+export type Role = 'crew' | 'mutineer';
+
+export interface Room {
+  id: string;
+  name: string;
+  /** Kurzcode, der im QR-Code steckt (6 Zeichen). */
+  code: string;
+}
+
+export interface Deck {
+  id: string;
+  name: string;
+  rooms: Room[];
+}
+
+export interface Ship {
+  id: string;
+  name: string;
+  decks: Deck[];
+  /** Code für den versteckten Papagei. */
+  parrotCode: string;
+  /** Zwei Leck-Codes, die im Schiff verteilt hängen. */
+  leakCodes: [string, string];
+}
+
+export interface GameSettings {
+  tasksPerPlayer: number;
+  mutineers: number;
+  /** Sekunden zwischen zwei Morden eines Meuterers. */
+  killCooldown: number;
+  /** Sekunden, um ein Leck zu stopfen. */
+  leakCountdown: number;
+  /** Sekunden zwischen zwei Lecks. */
+  leakCooldown: number;
+  stormEnabled: boolean;
+  /** Sekunden, um bei Sturm einen Raum-Code zu scannen. */
+  stormCountdown: number;
+  discussionSeconds: number;
+  voteSeconds: number;
+  /** Notfall-Besprechungen pro Spieler. */
+  emergencyMeetings: number;
+}
+
+export const DEFAULT_SETTINGS: GameSettings = {
+  tasksPerPlayer: 3,
+  mutineers: 1,
+  killCooldown: 120,
+  leakCountdown: 45,
+  leakCooldown: 240,
+  stormEnabled: true,
+  stormCountdown: 60,
+  discussionSeconds: 60,
+  voteSeconds: 60,
+  emergencyMeetings: 1,
+};
+
+export interface Task {
+  roomId: string;
+  /** Welches Minispiel (Index in MINIGAMES). */
+  minigame: string;
+  done: boolean;
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  alive: boolean;
+  role: Role;
+  tasks: Task[];
+  isCaptain: boolean;
+  emergenciesLeft: number;
+  /** Zeitpunkt (ms), ab dem ein Meuterer wieder meucheln kann. */
+  killReadyAt: number;
+  /** Über Bord gewählt (statt gemeuchelt). */
+  ejected: boolean;
+}
+
+export type Phase = 'lobby' | 'playing' | 'meeting' | 'ended';
+
+export interface Meeting {
+  reason: 'body' | 'emergency';
+  calledBy: string;
+  /** Ab hier wird abgestimmt. */
+  voteStartsAt: number;
+  endsAt: number;
+  /** voterId -> targetId | 'skip' */
+  votes: Record<string, string>;
+}
+
+export interface MeetingResult {
+  ejectedId: string | null;
+  ejectedRole: Role | null;
+  /** targetId|'skip' -> Anzahl Stimmen (ohne Namen der Wähler). */
+  tally: Record<string, number>;
+  until: number;
+}
+
+export interface Leak {
+  endsAt: number;
+  /** Welche der beiden Leck-Stellen schon gestopft sind. */
+  fixed: [boolean, boolean];
+}
+
+export interface Storm {
+  endsAt: number;
+  safe: string[];
+}
+
+export type Winner = 'crew' | 'mutineers';
+
+export interface GameState {
+  code: string;
+  captainKey: string;
+  shipId: string;
+  shipName: string;
+  rooms: Room[];
+  parrotCode: string;
+  leakCodes: [string, string];
+  settings: GameSettings;
+  phase: Phase;
+  players: Player[];
+  meeting: Meeting | null;
+  lastResult: MeetingResult | null;
+  leak: Leak | null;
+  nextLeakAllowedAt: number;
+  storm: Storm | null;
+  nextStormAt: number;
+  parrotFoundBy: string | null;
+  winner: Winner | null;
+  winReason: string | null;
+  log: { at: number; text: string }[];
+}
+
+// ---- Was ein einzelner Spieler sieht (keine fremden Rollen!) ----
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  alive: boolean;
+  isCaptain: boolean;
+  ejected: boolean;
+  hasVoted: boolean;
+  /** Nur gesetzt für Mit-Meuterer oder nach Spielende. */
+  role?: Role;
+}
+
+export interface PlayerView {
+  code: string;
+  shipName: string;
+  rooms: Room[];
+  settings: GameSettings;
+  phase: Phase;
+  me: Player | null;
+  players: PublicPlayer[];
+  meeting: (Omit<Meeting, 'votes'> & { myVote: string | null }) | null;
+  lastResult: MeetingResult | null;
+  leak: Leak | null;
+  leakReadyAt: number;
+  storm: { endsAt: number; iAmSafe: boolean } | null;
+  taskProgress: { done: number; total: number };
+  parrotFound: boolean;
+  winner: Winner | null;
+  winReason: string | null;
+  serverNow: number;
+}
+
+// ---- Protokoll ----
+
+export type ClientMsg =
+  | { t: 'hello'; playerId: string; name: string; captainKey?: string }
+  | { t: 'start' }
+  | { t: 'settings'; settings: Partial<GameSettings> }
+  | { t: 'taskDone'; index: number }
+  | { t: 'kill' }
+  | { t: 'imDead' }
+  | { t: 'report' }
+  | { t: 'emergency' }
+  | { t: 'vote'; target: string }
+  | { t: 'leak' }
+  | { t: 'scan'; code: string }
+  | { t: 'captainSetAlive'; playerId: string; alive: boolean }
+  | { t: 'captainKick'; playerId: string }
+  | { t: 'captainEnd'; winner: Winner }
+  | { t: 'captainEndMeeting' }
+  | { t: 'ping' };
+
+export type ServerMsg =
+  | { t: 'state'; view: PlayerView }
+  | { t: 'error'; message: string }
+  | { t: 'scanResult'; ok: boolean; message: string; taskIndex?: number }
+  | { t: 'pong'; serverNow: number };
