@@ -119,6 +119,7 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
   return (
     <>
       {header}
+      {view.phase !== 'lobby' && <CrewProgress view={view} />}
       {view.phase === 'lobby' && <Lobby view={view} send={send} />}
       {view.phase === 'playing' && <Playing view={view} now={now} send={send} onScan={() => setScanning(true)} onTask={setTaskIndex} />}
       {view.phase === 'meeting' && <Meeting view={view} now={now} send={send} />}
@@ -195,7 +196,6 @@ function Playing(props: {
   const cur = curIdx >= 0 ? me.tasks[curIdx] : null;
   const curRoom = cur && view.rooms.find((r) => r.id === cur.roomId);
   const allies = view.players.filter((p) => p.role === 'mutineer' && p.id !== me.id);
-  const tp = view.taskProgress;
   const ghost = !me.alive;
   const lying = ghost && !!me.lyingUntil && now < me.lyingUntil;
   const lieLeft = lying ? secondsLeft(me.lyingUntil!, now) : 0;
@@ -263,19 +263,6 @@ function Playing(props: {
         ) : (
           <p class="muted">Tippen, um deine Rolle zu sehen (verdeckt halten!)</p>
         )}
-      </div>
-
-      <div class="card">
-        <div class="row">
-          <span class="muted">Aufgaben der Mannschaft</span>
-          <span style={{ flex: '0 0 auto' }}>
-            {tp.done}/{tp.total}
-          </span>
-        </div>
-        <div class="progress">
-          <div style={{ width: `${tp.total ? (tp.done / tp.total) * 100 : 0}%` }} />
-        </div>
-        <p class="muted">🦜 Papagei: {view.parrotFound ? 'gefunden!' : 'noch versteckt'}</p>
       </div>
 
       {lying ? (
@@ -347,6 +334,46 @@ function Playing(props: {
         ))}
       {me.isCaptain && <CaptainPanel view={view} send={send} />}
     </>
+  );
+}
+
+/** Für alle sichtbarer Fortschritt der Mannschaft: Aufgaben + Papagei. Leuchtet kurz auf, wenn eine Aufgabe dazukommt. */
+function CrewProgress({ view }: { view: PlayerView }) {
+  const tp = view.taskProgress;
+  const prev = useRef(tp?.done ?? 0);
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    const done = tp?.done ?? 0;
+    if (done > prev.current) {
+      setFlash(true);
+      const t = setTimeout(() => setFlash(false), 1200);
+      prev.current = done;
+      return () => clearTimeout(t);
+    }
+    prev.current = done;
+  }, [tp?.done]);
+
+  const pct = tp && tp.total ? Math.round((tp.done / tp.total) * 100) : 0;
+  return (
+    <div class={`crew-progress ${flash ? 'flash' : ''}`}>
+      {tp ? (
+        <>
+          <div class="row">
+            <span class="muted">⚓ Aufgaben der Mannschaft</span>
+            <strong style={{ flex: '0 0 auto' }}>
+              {pct}% · {tp.done}/{tp.total}
+            </strong>
+          </div>
+          <div class="progress" role="progressbar" aria-valuemin={0} aria-valuemax={tp.total} aria-valuenow={tp.done}>
+            <div style={{ width: `${pct}%` }} />
+          </div>
+          {!tp.live && view.phase !== 'ended' && <p class="muted small">Stand der letzten Besprechung</p>}
+        </>
+      ) : (
+        <p class="muted small">Der Aufgaben-Fortschritt ist in diesem Spiel geheim.</p>
+      )}
+      <p class="muted small">🦜 Papagei: {view.parrotFound ? 'gefunden!' : 'noch versteckt'}</p>
+    </div>
   );
 }
 

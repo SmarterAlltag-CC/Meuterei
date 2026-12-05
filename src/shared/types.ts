@@ -43,6 +43,17 @@ export interface GameSettings {
   emergencyMeetings: number;
   /** Sekunden, die ein Toter liegen bleibt, bevor er als Geist weiterspielt. */
   ghostLieSeconds: number;
+  /** Wann alle den Crew-Fortschrittsbalken sehen. */
+  taskBar: TaskBarMode;
+}
+
+/** immer = sofort nach jeder Aufgabe, meetings = nur Stand der letzten Besprechung, never = gar nicht. */
+export type TaskBarMode = 'always' | 'meetings' | 'never';
+export const TASK_BAR_MODES: TaskBarMode[] = ['always', 'meetings', 'never'];
+
+export interface TaskProgress {
+  done: number;
+  total: number;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -57,6 +68,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   voteSeconds: 60,
   emergencyMeetings: 1,
   ghostLieSeconds: 60,
+  taskBar: 'always',
 };
 
 export interface Task {
@@ -136,6 +148,8 @@ export interface GameState {
   storm: Storm | null;
   nextStormAt: number;
   parrotFoundBy: string | null;
+  /** Fortschritt zum Zeitpunkt der letzten Besprechung (für taskBar = meetings). */
+  progressSnapshot?: TaskProgress;
   winner: Winner | null;
   winReason: string | null;
   log: { at: number; text: string }[];
@@ -167,7 +181,8 @@ export interface PlayerView {
   leak: Leak | null;
   leakReadyAt: number;
   storm: { endsAt: number; iAmSafe: boolean } | null;
-  taskProgress: { done: number; total: number };
+  /** Für alle sichtbarer Crew-Fortschritt, null wenn ausgeblendet. live = false heisst Stand der letzten Besprechung. */
+  taskProgress: (TaskProgress & { live: boolean }) | null;
   parrotFound: boolean;
   winner: Winner | null;
   winReason: string | null;

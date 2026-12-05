@@ -4,12 +4,14 @@
 import { MINIGAME_IDS } from './minigames';
 import {
   DEFAULT_SETTINGS,
+  TASK_BAR_MODES,
   type ClientMsg,
   type GameSettings,
   type GameState,
   type Player,
   type PlayerView,
   type Room,
+  type TaskProgress,
   type Winner,
 } from './types';
 
@@ -90,6 +92,7 @@ export function clampSettings(s: GameSettings): GameSettings {
     voteSeconds: c(s.voteSeconds, 15, 300),
     emergencyMeetings: c(s.emergencyMeetings, 0, 5),
     ghostLieSeconds: c(s.ghostLieSeconds, 0, 900),
+    taskBar: TASK_BAR_MODES.includes(s.taskBar) ? s.taskBar : 'always',
   };
 }
 
@@ -168,6 +171,7 @@ export function start(s: GameState, byId: string, now: number, rng: Rng) {
     p.killReadyAt = now + s.settings.killCooldown * 1000;
   });
   assignTasks(s, rng);
+  s.progressSnapshot = taskProgress(s);
   s.phase = 'playing';
   s.nextLeakAllowedAt = now + s.settings.leakCooldown * 1000;
   scheduleStorm(s, now, rng);
@@ -180,7 +184,7 @@ function scheduleStorm(s: GameState, now: number, rng: Rng) {
     : 0;
 }
 
-export function taskProgress(s: GameState) {
+export function taskProgress(s: GameState): TaskProgress {
   let done = 0;
   let total = 0;
   for (const p of s.players) {
@@ -191,6 +195,19 @@ export function taskProgress(s: GameState) {
     }
   }
   return { done, total };
+}
+
+/** Was alle Spieler vom Crew-Fortschritt sehen, je nach Einstellung `taskBar`. */
+export function visibleTaskProgress(s: GameState): (TaskProgress & { live: boolean }) | null {
+  if (s.phase === 'lobby') return null;
+  if (s.phase === 'ended') return { ...taskProgress(s), live: true };
+  const mode = s.settings.taskBar ?? 'always';
+  if (mode === 'never') return null;
+  if (mode === 'meetings') {
+    const snap = s.progressSnapshot ?? { done: 0, total: taskProgress(s).total };
+    return { ...snap, live: false };
+  }
+  return { ...taskProgress(s), live: true };
 }
 
 export function aliveCounts(s: GameState) {
@@ -304,6 +321,7 @@ export function callMeeting(
     votes: {},
   };
   s.phase = 'meeting';
+  s.progressSnapshot = taskProgress(s);
   s.leak = null;
   s.storm = null;
   // Mit der Besprechung werden alle Leichen eingesammelt: ab jetzt spuken sie.
@@ -547,7 +565,7 @@ export function viewFor(s: GameState, playerId: string, now: number): PlayerView
     leak: s.leak,
     leakReadyAt: s.nextLeakAllowedAt,
     storm: s.storm ? { endsAt: s.storm.endsAt, iAmSafe: s.storm.safe.includes(playerId) } : null,
-    taskProgress: taskProgress(s),
+    taskProgress: visibleTaskProgress(s),
     parrotFound: !!s.parrotFoundBy,
     winner: s.winner,
     winReason: s.winReason,

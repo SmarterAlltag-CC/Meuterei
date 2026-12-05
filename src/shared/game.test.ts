@@ -98,6 +98,49 @@ describe('Sicht', () => {
   });
 });
 
+describe('Crew-Fortschrittsbalken', () => {
+  it('alle sehen sofort den echten Fortschritt (Standard)', () => {
+    const s = setup(5, { tasksPerPlayer: 2 });
+    G.start(s, 'p0', 0, seeded());
+    const c = crew(s)[0];
+    G.completeTask(s, c.id, 0, 1);
+    for (const p of s.players) {
+      expect(G.viewFor(s, p.id, 1).taskProgress).toEqual({ done: 1, total: 8, live: true });
+    }
+  });
+
+  it('Tarn-Aufgaben der Meuterer zählen nicht', () => {
+    const s = setup(5, { tasksPerPlayer: 2 });
+    G.start(s, 'p0', 0, seeded());
+    G.completeTask(s, mutineer(s).id, 0, 1);
+    expect(G.viewFor(s, 'p0', 1).taskProgress?.done).toBe(0);
+  });
+
+  it('nur in Besprechungen: zeigt den Stand der letzten Besprechung', () => {
+    const s = setup(5, { tasksPerPlayer: 2, taskBar: 'meetings' });
+    G.start(s, 'p0', 0, seeded());
+    const [a, b] = crew(s);
+    G.completeTask(s, a.id, 0, 1);
+    expect(G.viewFor(s, b.id, 1).taskProgress).toEqual({ done: 0, total: 8, live: false });
+    G.callMeeting(s, b.id, 'emergency', 2);
+    expect(G.viewFor(s, b.id, 2).taskProgress).toEqual({ done: 1, total: 8, live: false });
+  });
+
+  it('nie: kein Balken, nach Spielende der echte Stand', () => {
+    const s = setup(3, { taskBar: 'never' });
+    G.start(s, 'p0', 0, seeded());
+    expect(G.viewFor(s, 'p0', 0).taskProgress).toBeNull();
+    G.markDead(s, crew(s)[0].id, 1);
+    expect(s.phase).toBe('ended');
+    expect(G.viewFor(s, 'p0', 1).taskProgress?.live).toBe(true);
+  });
+
+  it('unbekannte Einstellung fällt auf immer zurück', () => {
+    const s = setup(3, { taskBar: 'quatsch' as never });
+    expect(s.settings.taskBar).toBe('always');
+  });
+});
+
 describe('Tod und Sieg', () => {
   it('Meuterer gewinnen bei Gleichstand der Lebenden', () => {
     const s = setup(4);
