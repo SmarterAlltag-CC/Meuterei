@@ -19,25 +19,62 @@ jobs:
       VITE_PUBLIC_URL: ${{ vars.MEUTEREI_URL || 'https://meuterei.printedwordclock.workers.dev' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Volle Historie: die Build-Nummer ist die Anzahl der Commits.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - name: Version bestimmen
+        id: v
+        run: node scripts/version.mjs --github >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
+      - name: Signaturschlüssel bereitstellen
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/meuterei.keystore"
+            echo "MEUTEREI_KEYSTORE=$RUNNER_TEMP/meuterei.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Kein Secret ANDROID_KEYSTORE_BASE64. Die APK wird mit einem Wegwerf-Schlüssel signiert und lässt sich nicht über eine alte Version installieren."
+          fi
       - name: APK bauen
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk meuterei.apk
+        env:
+          MEUTEREI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: >-
+          ./gradlew assembleDebug --no-daemon
+          -PappVersionCode=${{ steps.v.outputs.build }}
+          -PappVersionName=${{ steps.v.outputs.label }}
+      - name: APK benennen
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "meuterei-${{ steps.v.outputs.label }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk meuterei.apk
       - uses: actions/upload-artifact@v4
-        with: { name: meuterei-apk, path: meuterei.apk }
-      - name: Als Release "neueste" veröffentlichen
+        with:
+          name: meuterei-${{ steps.v.outputs.label }}
+          path: meuterei-${{ steps.v.outputs.label }}.apk
+      - name: Als Release veröffentlichen (versioniert und "neueste")
         env:
           GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ steps.v.outputs.label }}
+          COMMIT: ${{ steps.v.outputs.commit }}
         run: |
+          NOTES="Version $LABEL, gebaut aus $COMMIT. APK auf dem Handy öffnen und installieren."
+          # Dauerhafter Release pro Version, damit jede APK auffindbar bleibt.
+          gh release view "v$LABEL" > /dev/null 2>&1 || gh release create "v$LABEL" "meuterei-$LABEL.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Meuterei $LABEL" \
+            --notes "$NOTES" \
+            --latest=false
+          # Fester Link für README und Update-Hinweis in der App.
           gh release delete neueste --yes --cleanup-tag || true
-          gh release create neueste meuterei.apk \
-            --title "Meuterei für Android (neueste Version)" \
-            --notes "Automatisch gebaut aus ${GITHUB_SHA::7}. APK auf dem Handy öffnen und installieren." \
+          gh release create neueste meuterei.apk "meuterei-$LABEL.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Meuterei für Android (neueste Version: $LABEL)" \
+            --notes "$NOTES" \
             --latest

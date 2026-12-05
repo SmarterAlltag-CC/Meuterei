@@ -43,6 +43,13 @@ export default {
       });
     }
 
+    // Aktuelle Version (von vite als /version.json gebaut), mit CORS für die APK.
+    if (path === '/api/version') {
+      const res = await env.ASSETS.fetch(new Request(new URL('/version.json', url)));
+      if (!res.ok) return json({ error: 'Keine Versionsinfo' }, 404);
+      return json(await res.json());
+    }
+
     if (path === '/api/ships' || path.startsWith('/api/ships/')) {
       return shipsStub(env).fetch(req);
     }
