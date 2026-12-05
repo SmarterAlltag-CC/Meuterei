@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Meuterei</string>
+    <string name="title_activity_main">Meuterei</string>
+    <string name="package_name">de.meuterei.app</string>
+    <string name="custom_url_scheme">de.meuterei.app</string>
+</resources>

@@ -1,12 +1,12 @@
 # 012 – Android-APK
 
-Status: offen
+Status: in Arbeit
 
 ## Ziel
 Capacitor-Hülle um die Web-App, APK per GitHub Action.
 
 ## Akzeptanzkriterien
-- [ ] `android/` mit Kamera-Berechtigung
+- [x] `android/` mit Kamera-Berechtigung
 - [ ] Action baut APK und hängt sie an ein Release
 - [ ] APK zeigt per `VITE_API_BASE` auf den Cloudflare-Server
 

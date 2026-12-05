@@ -1,0 +1,43 @@
+name: Android-APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      # Öffentliche Adresse des Servers, als Repo-Variable MEUTEREI_URL hinterlegt
+      # (z. B. https://meuterei.<name>.workers.dev). Ohne sie baut die APK trotzdem,
+      # kann sich aber nicht mit einem Spiel verbinden.
+      VITE_API_BASE: ${{ vars.MEUTEREI_URL }}
+      VITE_PUBLIC_URL: ${{ vars.MEUTEREI_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: APK bauen
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk meuterei.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: meuterei-apk, path: meuterei.apk }
+      - name: Als Release "neueste" veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete neueste --yes --cleanup-tag || true
+          gh release create neueste meuterei.apk \
+            --title "Meuterei für Android (neueste Version)" \
+            --notes "Automatisch gebaut aus ${GITHUB_SHA::7}. APK auf dem Handy öffnen und installieren." \
+            --latest
