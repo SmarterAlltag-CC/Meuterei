@@ -52,15 +52,22 @@ unter [Releases](https://github.com/SmarterAlltag-CC/meuterei/releases).
 - Jeder tippt auf das verdeckte Feld, um heimlich seine Rolle zu sehen.
 - **Mannschaft:** zum angezeigten Raum gehen, dort den QR-Code scannen, Minispiel
   lösen. Nebenbei den Papagei suchen.
-- **Meuterer:** Opfer an der Schulter antippen, dann **„Gemeuchelt!“** drücken
-  (startet die Wartezeit). Mit **„Leck schlagen“** einen Alarm auslösen.
+- **Meuterer:** Das Werkzeug steckt im verdeckten Rollen-Feld. Opfer an der
+  Schulter antippen, dann **„Gemeuchelt!“** drücken (startet die Wartezeit). Mit
+  **„Leck schlagen“** einen Alarm auslösen. Beides geht sofort ab Spielbeginn.
+  Tipp: Ist der weiße Strich links am Rollen-Feld dunkler, kühlt das
+  Entermesser noch ab; rechts dunkler heißt, noch kein neues Leck.
 - **Opfer** legen sich hin und drücken **„Ich bin tot“**. Sie bleiben still
   liegen, bis das Handy nach der eingestellten Liegezeit ein Signal gibt (oder
   eine Besprechung beginnt). Danach spuken sie als **Geist**
   weiter: Aufgaben machen (zählen für die Mannschaft), Geister-Meuterer dürfen
   Lecks schlagen. Geister reden nicht und stimmen nicht ab.
-- Wer eine Leiche findet, drückt **„Leiche gefunden“**. Alle treffen sich im
-  **Schiffsbauch**, diskutieren und stimmen dann geheim am Handy ab.
+- Wer eine Leiche findet, drückt **„Leiche gefunden“**. Alle Handys schlagen
+  30 Sekunden Alarm. Alle gehen in den **Schiffsbauch** und drücken dort
+  **„Bin im Meeting“**. Dann zeigt die App, wer noch lebt, und ihr diskutiert.
+  Wer bereit ist, drückt **„Abstimmen“**: 15 Sekunden geheim am Handy abstimmen.
+  Über Bord geht nur, wer mehr als die Hälfte aller Stimmen bekommt
+  (nicht abgestimmt = Enthaltung).
 - **Leck:** Beide Leck-Codes müssen rechtzeitig gescannt werden, sonst sinkt das
   Schiff.
 - **Sturm** (zufällig alle 3–8 Minuten): Jeder Lebende muss schnell irgendeinen

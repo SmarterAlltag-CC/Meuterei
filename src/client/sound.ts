@@ -5,7 +5,7 @@
 // über den Schalter-Trick von Safari 18, die aber nur bei eigenen Fingertipps
 // zuverlässig ist. Für Alarme ist auf dem iPhone der Ton entscheidend.
 
-import type { FeedbackEvent } from '../shared/feedback';
+import { isAudible, type FeedbackEvent } from '../shared/feedback';
 
 const LS_SOUND = 'meuterei.sound';
 const LS_VIBRATE = 'meuterei.vibrate';
@@ -146,7 +146,9 @@ function bell(c: AudioContext, dest: AudioNode, at: number, base = 520, vol = 0.
 // ---------------------------------------------------------------------------
 // Die Klänge
 
-const SOUNDS: Record<FeedbackEvent, () => void> = {
+// Nur Ereignisse, die alle hören dürfen (siehe AUDIBLE in shared/feedback.ts).
+// Der eigene Tod hat bewusst keinen Klang.
+const SOUNDS: Partial<Record<FeedbackEvent, () => void>> = {
   // Glasen: zwei Doppelschläge der Schiffsglocke, tief und ernst.
   meetingBody() {
     const o = out();
@@ -216,19 +218,6 @@ const SOUNDS: Record<FeedbackEvent, () => void> = {
     wg.gain.linearRampToValueAtTime(0.0001, t + 3);
     wind.connect(bp).connect(wg).connect(dest);
   },
-  // Gemeuchelt: drei düstere, fallende Töne.
-  myDeath() {
-    const o = out();
-    if (!o) return;
-    const { c, dest, t } = o;
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 800;
-    lp.connect(dest);
-    tone(c, lp, t, 147, 0.4, 'sawtooth', 0.45);
-    tone(c, lp, t + 0.45, 139, 0.4, 'sawtooth', 0.45);
-    tone(c, lp, t + 0.9, 110, 1.6, 'sawtooth', 0.5, 82);
-  },
   // Über Bord: fallender Pfiff und ein Platscher.
   ejected() {
     const o = out();
@@ -269,7 +258,7 @@ const VIBES: Record<FeedbackEvent, number[]> = {
   leak: [300, 100, 300, 100, 300, 100, 300],
   leakFixed: [60, 60, 60],
   storm: [800, 200, 800],
-  myDeath: [1000, 200, 300],
+  myDeath: [40, 40, 40], // nur leise, wie „Gemeuchelt!“ beim Meuterer
   ejected: [400],
   win: [80, 60, 80, 60, 300],
   lose: [500],
@@ -316,14 +305,34 @@ export function vibrate(pattern: number | number[]) {
 /** Ein Ereignis ausspielen: Ton und Vibration, je nach Einstellung. */
 export function play(ev: FeedbackEvent) {
   vibrate(VIBES[ev]);
-  if (!prefs.sound()) return;
+  const sound = SOUNDS[ev];
+  if (!prefs.sound() || !isAudible(ev) || !sound) return;
   try {
-    SOUNDS[ev]();
+    sound();
   } catch {
     /* Audio kaputt: Spiel läuft trotzdem weiter */
   }
 }
 
+/** Nur den Klang eines Ereignisses spielen (für Wiederholungen ohne Dauervibration). */
+export function playSound(ev: FeedbackEvent) {
+  const sound = SOUNDS[ev];
+  if (!prefs.sound() || !isAudible(ev) || !sound) return;
+  try {
+    sound();
+  } catch {
+    /* Audio kaputt: Spiel läuft trotzdem weiter */
+  }
+}
+
+/** Abstand, in dem Dauer-Alarme wiederholt werden (etwa die Länge des Klangs). */
+export const LOOP_MS: Partial<Record<FeedbackEvent, number>> = {
+  leak: 2400,
+  meetingBody: 3400,
+  meetingEmergency: 3400,
+};
+
+/** Probehören: nur Ereignisse mit Klang. */
 export const ALL_EVENTS = Object.keys(SOUNDS) as FeedbackEvent[];
 
 export const EVENT_NAMES: Record<FeedbackEvent, string> = {

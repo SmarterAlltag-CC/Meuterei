@@ -7,8 +7,8 @@ import { connect, PUBLIC_URL, storage, type Connection } from '../api';
 import { fmtSecs, QrImage, QrScanner, secondsLeft, toast, TopBar, useNow } from '../ui';
 import { MinigameHost } from '../minigames';
 import { useBack } from '../back';
-import { feedbackEvents } from '../../shared/feedback';
-import { keepAwake, play, vibrate } from '../sound';
+import { feedbackEvents, loopingSound } from '../../shared/feedback';
+import { keepAwake, LOOP_MS, play, playSound, vibrate } from '../sound';
 import { SoundSettings } from '../SoundSettings';
 
 export function Game({ nav, code, name }: { nav: Nav; code: string; name: string }) {
@@ -53,6 +53,15 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
   useBack(scanning, () => setScanning(false));
   useBack(taskIndex !== null, () => setTaskIndex(null));
   const now = useNow(offset);
+
+  // Dauer-Alarme: Leck bis gestopft, Besprechungs-Alarm bis alle da sind.
+  // Der erste Klang kommt aus feedbackEvents, hier nur die Wiederholungen.
+  const loop = loopingSound(view, now);
+  useEffect(() => {
+    if (!loop) return;
+    const id = setInterval(() => playSound(loop), LOOP_MS[loop] ?? 3000);
+    return () => clearInterval(id);
+  }, [loop]);
 
   // Bildschirm anlassen, solange das Spiel läuft (sonst schläft die App ein).
   const running = view?.phase === 'playing' || view?.phase === 'meeting';
@@ -198,13 +207,11 @@ function Playing(props: {
 }) {
   const { view, now, send } = props;
   const me = view.me!;
-  const [reveal, setReveal] = useState(false);
   const [confirmDead, setConfirmDead] = useState(false);
   const mut = me.role === 'mutineer';
   const curIdx = me.tasks.findIndex((t) => !t.done);
   const cur = curIdx >= 0 ? me.tasks[curIdx] : null;
   const curRoom = cur && view.rooms.find((r) => r.id === cur.roomId);
-  const allies = view.players.filter((p) => p.role === 'mutineer' && p.id !== me.id);
   const ghost = !me.alive;
   const lying = ghost && !!me.lyingUntil && now < me.lyingUntil;
   const lieLeft = lying ? secondsLeft(me.lyingUntil!, now) : 0;
@@ -239,41 +246,7 @@ function Playing(props: {
         </div>
       )}
 
-      <div
-        class={`role-banner ${!me.alive ? 'ghost' : reveal ? me.role : ''}`}
-        onClick={() => setReveal(!reveal)}
-        style={!reveal && me.alive ? { background: '#ffffff0a', border: '1px solid #ffffff22' } : {}}
-      >
-        {ghost ? (
-          <>
-            <h2>👻 Du bist ein Geist {mut ? '(Meuterer)' : '(Mannschaft)'}</h2>
-            {lying ? (
-              <p class="muted">
-                Bleib still liegen. Nach dem Signal stehst du leise auf und spukst als Geist weiter.
-              </p>
-            ) : (
-              <p class="muted">
-                {mut
-                  ? 'Meucheln kannst du nicht mehr, aber du kannst weiter Lecks schlagen. Kein Wort zu den Lebenden!'
-                  : 'Erledige weiter deine Aufgaben, sie zählen für die Mannschaft. Kein Wort zu den Lebenden!'}
-              </p>
-            )}
-          </>
-        ) : reveal ? (
-          <>
-            <h2>{mut ? '🏴‍☠️ Du bist Meuterer' : '⚓ Du bist Mannschaft'}</h2>
-            <p class="muted">
-              {mut
-                ? allies.length
-                  ? `Mit dir meutern: ${allies.map((a) => a.name).join(', ')}`
-                  : 'Du meuterst allein.'
-                : 'Erledige deine Aufgaben, finde den Papagei und entlarve die Meuterer.'}
-            </p>
-          </>
-        ) : (
-          <p class="muted">Tippen, um deine Rolle zu sehen (verdeckt halten!)</p>
-        )}
-      </div>
+      <RoleBanner view={view} now={now} send={send} lying={lying} />
 
       {lying ? (
         <div class="card">
@@ -295,8 +268,6 @@ function Playing(props: {
           )}
         </div>
       )}
-
-      {mut && !lying && <MutineerPanel view={view} now={now} send={send} ghost={ghost} />}
 
       <div class="spacer" />
       {!lying && (
@@ -387,7 +358,61 @@ function CrewProgress({ view }: { view: PlayerView }) {
   );
 }
 
-function MutineerPanel({
+/**
+ * Rollen-Banner: verdeckt, bis man tippt. Aufgeklappt zeigt es die Rolle und
+ * beim Meuterer das Werkzeug. Links und rechts hat jeder einen weißen Strich.
+ * Beim Meuterer ist der linke dunkler, solange das Entermesser abkühlt, der
+ * rechte, solange kein Leck geht. So sieht er seine Abklingzeiten auch verdeckt,
+ * andere erkennen es mit einem schnellen Blick aber nicht.
+ */
+function RoleBanner({ view, now, send, lying }: { view: PlayerView; now: number; send: (m: ClientMsg) => void; lying: boolean }) {
+  const me = view.me!;
+  const [reveal, setReveal] = useState(false);
+  const mut = me.role === 'mutineer';
+  const ghost = !me.alive;
+  const allies = view.players.filter((p) => p.role === 'mutineer' && p.id !== me.id);
+  const killCooling = mut && (ghost || now < me.killReadyAt);
+  const leakCooling = mut && now < view.leakReadyAt;
+  const open = ghost || reveal;
+
+  return (
+    <div class={`role-banner ${ghost ? 'ghost' : reveal ? me.role : 'covered'}`} onClick={() => !ghost && setReveal(!reveal)}>
+      <span class={`edge left ${killCooling ? 'cooling' : ''}`} />
+      <span class={`edge right ${leakCooling ? 'cooling' : ''}`} />
+      {ghost ? (
+        <>
+          <h2>👻 Du bist ein Geist {mut ? '(Meuterer)' : '(Mannschaft)'}</h2>
+          {lying ? (
+            <p class="muted">Bleib still liegen. Nach dem Signal stehst du leise auf und spukst als Geist weiter.</p>
+          ) : (
+            <p class="muted">
+              {mut
+                ? 'Meucheln kannst du nicht mehr, aber du kannst weiter Lecks schlagen. Kein Wort zu den Lebenden!'
+                : 'Erledige weiter deine Aufgaben, sie zählen für die Mannschaft. Kein Wort zu den Lebenden!'}
+            </p>
+          )}
+        </>
+      ) : reveal ? (
+        <>
+          <h2>{mut ? '🏴‍☠️ Du bist Meuterer' : '⚓ Du bist Mannschaft'}</h2>
+          <p class="muted">
+            {mut
+              ? allies.length
+                ? `Mit dir meutern: ${allies.map((a) => a.name).join(', ')}`
+                : 'Du meuterst allein.'
+              : 'Erledige deine Aufgaben, finde den Papagei und entlarve die Meuterer.'}
+          </p>
+        </>
+      ) : (
+        <p class="muted">Tippen, um deine Rolle zu sehen</p>
+      )}
+      {open && mut && !lying && <MutineerTools view={view} now={now} send={send} ghost={ghost} />}
+      {reveal && !ghost && <p class="muted small">Tippen zum Verdecken</p>}
+    </div>
+  );
+}
+
+function MutineerTools({
   view,
   now,
   send,
@@ -403,8 +428,8 @@ function MutineerPanel({
   const leakIn = secondsLeft(view.leakReadyAt, now);
   const busy = !!view.leak || !!view.storm;
   return (
-    <div class="card danger">
-      <h3>{ghost ? '👻 Geister-Meuterer' : '🏴‍☠️ Meuterer-Werkzeug'}</h3>
+    // Tippen auf die Knöpfe soll das Banner nicht zuklappen.
+    <div class="mutineer-tools" onClick={(e) => e.stopPropagation()}>
       <div class="row">
         {!ghost && (
           <button
@@ -483,24 +508,56 @@ function Meeting({ view, now, send }: { view: PlayerView; now: number; send: (m:
   const me = view.me!;
   const m = view.meeting!;
   const caller = view.players.find((p) => p.id === m.calledBy)?.name ?? '?';
-  const discussing = now < m.voteStartsAt;
   const alive = view.players.filter((p) => p.alive);
   const voted = alive.filter((p) => p.hasVoted).length;
+  const arrived = alive.filter((p) => p.inMeeting).length;
+  const iAmHere = view.players.find((p) => p.id === me.id)?.inMeeting;
 
   return (
     <>
-      <div class="card brass center">
-        <h2>{m.reason === 'body' ? '☠ Leiche gefunden!' : '🔔 Notfall-Treffen!'}</h2>
-        <p>{caller} ruft alle in den Schiffsbauch.</p>
-        <p class="bigcode" style={{ fontSize: '1.8rem' }}>
-          {discussing ? fmtSecs(secondsLeft(m.voteStartsAt, now)) : fmtSecs(secondsLeft(m.endsAt, now))}
-        </p>
-        <p class="muted">{discussing ? 'Diskutiert! Gleich wird abgestimmt.' : `Abstimmung läuft · ${voted}/${alive.length} haben gewählt`}</p>
-      </div>
+      {m.stage === 'gather' && (
+        <div class={`alarm meeting`}>
+          <div style={{ fontSize: '1.6rem' }}>{m.reason === 'body' ? '☠ Leiche gefunden!' : '🔔 Notfall-Treffen!'}</div>
+          <div style={{ fontWeight: 400 }}>{caller} ruft alle in den Schiffsbauch.</div>
+          <div class="bigcode" style={{ fontSize: '1.8rem' }}>{fmtSecs(secondsLeft(m.gatherEndsAt, now))}</div>
+          <div style={{ fontWeight: 400, fontSize: '0.9rem' }}>
+            Im Schiffsbauch: {arrived}/{alive.length}
+          </div>
+        </div>
+      )}
+      {m.stage === 'gather' &&
+        me.alive &&
+        (iAmHere ? (
+          <p class="muted center">✓ Du bist da. Gleich geht es los, sobald alle da sind.</p>
+        ) : (
+          <button class="big green" onClick={() => send({ t: 'inMeeting' })}>
+            Bin im Meeting
+          </button>
+        ))}
+
+      {m.stage === 'discuss' && (
+        <div class="card brass center">
+          <h2>⚓ Besprechung im Schiffsbauch</h2>
+          <p>Diskutiert jetzt in echt. Wer bereit ist, drückt „Abstimmen“. Dann habt ihr {view.settings.voteSeconds} Sekunden.</p>
+        </div>
+      )}
+
+      {m.stage === 'vote' && (
+        <div class="card brass center">
+          <h2>🗳 Abstimmung</h2>
+          <p class="bigcode" style={{ fontSize: '1.8rem' }}>
+            {fmtSecs(secondsLeft(m.voteEndsAt, now))}
+          </p>
+          <p class="muted">
+            {voted}/{alive.length} haben gewählt. Wer nicht wählt, enthält sich. Über Bord geht nur, wer mehr als die Hälfte
+            aller Stimmen bekommt.
+          </p>
+        </div>
+      )}
 
       {!me.alive && <p class="muted center">👻 Geister schweigen und stimmen nicht ab.</p>}
 
-      {me.alive && !discussing && (
+      {me.alive && m.stage === 'vote' && (
         <div class="card">
           <h3>{m.myVote ? 'Du hast abgestimmt' : 'Wer ist Meuterer?'}</h3>
           <div class="list">
@@ -515,32 +572,44 @@ function Meeting({ view, now, send }: { view: PlayerView; now: number; send: (m:
               </button>
             ))}
             <button class={m.myVote === 'skip' ? '' : 'ghost'} disabled={!!m.myVote} onClick={() => send({ t: 'vote', target: 'skip' })}>
-              Überspringen
+              Enthalten
             </button>
           </div>
         </div>
       )}
 
       <div class="card">
-        <h3>Mannschaft</h3>
+        <h3>
+          Mannschaft · {alive.length} von {view.players.length} leben
+        </h3>
         <div class="list">
           {view.players.map((p) => (
             <div class={`list-item ${p.alive ? '' : 'dead'}`}>
-              <span class="name">{p.name}</span>
+              <span class="name">
+                {p.alive ? '🙂' : p.ejected ? '🌊' : '☠'} {p.name}
+              </span>
               {p.role === 'mutineer' && <span class="pill red">Meuterer</span>}
-              {p.alive && p.hasVoted && <span class="pill green">✓</span>}
+              {p.alive ? <span class="pill green">lebt</span> : <span class="pill">tot</span>}
+              {m.stage === 'gather' && p.alive && p.inMeeting && <span class="pill">da ✓</span>}
+              {m.stage === 'vote' && p.alive && p.hasVoted && <span class="pill">🗳 ✓</span>}
             </div>
           ))}
         </div>
       </div>
+
+      {m.stage === 'discuss' && me.alive && (
+        <button class="big" onClick={() => confirm('Abstimmung für alle starten?') && send({ t: 'startVote' })}>
+          🗳 Abstimmen
+        </button>
+      )}
 
       {me.isCaptain && (
         <div class="card">
           <h3>Kapitän</h3>
           <p class="muted">Wer wurde gemeuchelt und hat es nicht gemeldet? Hier korrigieren:</p>
           <PlayerAliveList players={view.players} send={send} />
-          <button class="secondary small" onClick={() => confirm('Abstimmung jetzt beenden?') && send({ t: 'captainEndMeeting' })}>
-            Abstimmung beenden
+          <button class="secondary small" onClick={() => confirm('Besprechung jetzt beenden? Wer nicht gewählt hat, enthält sich.') && send({ t: 'captainEndMeeting' })}>
+            Besprechung beenden
           </button>
         </div>
       )}
@@ -551,16 +620,19 @@ function Meeting({ view, now, send }: { view: PlayerView; now: number; send: (m:
 function ResultOverlay({ view }: { view: PlayerView }) {
   const r = view.lastResult!;
   const ej = view.players.find((p) => p.id === r.ejectedId);
-  const nameOf = (id: string) => (id === 'skip' ? 'Überspringen' : view.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = (id: string) => (id === 'skip' ? 'Enthaltung' : view.players.find((p) => p.id === id)?.name ?? '?');
   return (
     <div class="overlay" style={{ justifyContent: 'center', textAlign: 'center' }}>
       {ej ? (
         <>
           <h1 style={{ fontSize: '2rem' }}>🌊 {ej.name} geht über Bord!</h1>
-          <h2>{r.ejectedRole === 'mutineer' ? 'Er war ein Meuterer.' : 'Er war kein Meuterer.'}</h2>
+          <h2>{r.ejectedRole === 'mutineer' ? '🏴‍☠️ Erwischt: Das war ein Meuterer!' : '⚓ Daneben: Das war Mannschaft.'}</h2>
         </>
       ) : (
-        <h1 style={{ fontSize: '2rem' }}>Niemand geht über Bord.</h1>
+        <>
+          <h1 style={{ fontSize: '2rem' }}>Niemand geht über Bord.</h1>
+          <p class="muted">Keine absolute Mehrheit für einen Spieler.</p>
+        </>
       )}
       <div class="card">
         {Object.entries(r.tally)

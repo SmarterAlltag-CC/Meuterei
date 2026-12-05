@@ -36,7 +36,8 @@ aber zu langsam war.
    das Opfer legt sich hin.
 8. Wer eine Leiche findet, drückt "Leiche gefunden". Jeder kann eine Besprechung
    einberufen. Alle treffen sich im Schiffsbauch.
-9. Im Schiffsbauch werden die Toten in der App markiert und es wird abgestimmt.
+9. Im Schiffsbauch werden die Toten in der App markiert und es wird abgestimmt
+   (Ablauf: siehe SPIELREGELN.md, Besprechung und Abstimmung).
 10. Die Mannschaft gewinnt, wenn alle Aufgaben erledigt oder alle Meuterer enttarnt
     sind. Die Meuterer gewinnen, wenn sie in der Überzahl sind oder eine Sabotage
     nicht gestoppt wird.

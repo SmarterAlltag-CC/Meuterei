@@ -11,8 +11,8 @@ const NUMBERS: { key: keyof GameSettings; label: string; hint: string }[] = [
   { key: 'leakCountdown', label: 'Leck-Countdown (s)', hint: 'So lange hat die Mannschaft zum Stopfen' },
   { key: 'leakCooldown', label: 'Leck-Abklingzeit (s)', hint: 'Wartezeit zwischen zwei Lecks' },
   { key: 'stormCountdown', label: 'Sturm-Countdown (s)', hint: 'So lange hat jeder zum Scannen' },
-  { key: 'discussionSeconds', label: 'Diskussion (s)', hint: 'Reden im Schiffsbauch vor der Abstimmung' },
-  { key: 'voteSeconds', label: 'Abstimmung (s)', hint: 'Zeit zum geheimen Abstimmen' },
+  { key: 'gatherSeconds', label: 'Alarm Besprechung (s)', hint: 'So lange klingelt „Leiche gefunden“, bis alle „Bin im Meeting“ gedrückt haben' },
+  { key: 'voteSeconds', label: 'Abstimmung (s)', hint: 'Zeit zum geheimen Abstimmen, nachdem jemand „Abstimmen“ drückt' },
   { key: 'ghostLieSeconds', label: 'Liegezeit Tote (s)', hint: 'So lange bleibt ein Toter liegen, dann spukt er als Geist weiter' },
   { key: 'emergencyMeetings', label: 'Notfall-Treffen pro Spieler', hint: 'Wie oft jeder alle zusammenrufen darf' },
 ];
@@ -23,7 +23,11 @@ export function CreateGame({ nav }: { nav: Nav }) {
   const [off, setOff] = useState<Set<string>>(new Set());
   const [settings, setSettings] = useState<GameSettings>(() => {
     try {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('meuterei.settings') ?? '{}') };
+      const saved = JSON.parse(localStorage.getItem('meuterei.settings') ?? '{}');
+      // Alte Einstellungen (vor dem neuen Besprechungs-Ablauf): Abstimmzeit neu auf Standard.
+      if (saved.gatherSeconds === undefined) delete saved.voteSeconds;
+      delete saved.discussionSeconds;
+      return { ...DEFAULT_SETTINGS, ...saved };
     } catch {
       return DEFAULT_SETTINGS;
     }
