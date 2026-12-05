@@ -13,7 +13,11 @@
     "typecheck": "tsc -p .",
     "deploy": "vite build && wrangler deploy",
     "smoke": "node scripts/smoke.mjs",
-    "apk:sync": "vite build && cap sync android"
+    "apk:sync": "vite build && cap sync android",
+    "version:show": "node scripts/version.mjs",
+    "version:patch": "npm version patch --no-git-tag-version",
+    "version:minor": "npm version minor --no-git-tag-version",
+    "version:major": "npm version major --no-git-tag-version"
   },
   "repository": {
     "type": "git",

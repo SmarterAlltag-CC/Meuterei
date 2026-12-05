@@ -22,6 +22,11 @@ Scannen nach dem Kamera-Zugriff fragen lassen und erlauben.
 dieser Quelle erlaubt sind. Das einmal bestätigen. Alternativ geht auch auf
 Android die Web-Adresse in Chrome → Menü → „Zum Startbildschirm hinzufügen“.
 
+**Updates (Android):** Die installierte Version steht unten auf der Startseite
+(z. B. `1.0.0-b42`). Gibt es eine neuere, zeigt die App einen Hinweis mit
+Download-Link. Die neue APK einfach drüber installieren. Ältere Versionen liegen
+unter [Releases](https://github.com/SmarterAlltag-CC/meuterei/releases).
+
 ### 2. Schiff anlegen (einmalig)
 
 1. **Schiffe verwalten** → Namen eingeben (z. B. „Unser Haus“) → **Anlegen**.
