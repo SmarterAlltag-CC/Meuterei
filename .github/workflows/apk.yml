@@ -59,6 +59,8 @@ jobs:
           name: meuterei-${{ steps.v.outputs.label }}
           path: meuterei-${{ steps.v.outputs.label }}.apk
       - name: Als Release veröffentlichen (versioniert und "neueste")
+        # Nur von main. Probe-Builds auf anderen Branches liefern nur das Artefakt.
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           LABEL: ${{ steps.v.outputs.label }}
