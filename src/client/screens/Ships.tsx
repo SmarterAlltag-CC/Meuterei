@@ -4,6 +4,7 @@ import type { Ship } from '../../shared/types';
 import { QR_LEAK, QR_PARROT, QR_ROOM } from '../../shared/game';
 import { api } from '../api';
 import { QrImage, toast, TopBar } from '../ui';
+import { useBack } from '../back';
 
 const tmpId = () => 'new-' + Math.random().toString(36).slice(2, 9);
 
@@ -14,6 +15,11 @@ export function Ships({ nav }: { nav: Nav }) {
   const [newName, setNewName] = useState('');
 
   const load = () => api.ships().then(setShips).catch((e) => toast(e.message, true));
+  useBack(!!printing, () => setPrinting(null));
+  useBack(!!editing && !printing, () => {
+    setEditing(null);
+    load();
+  });
   useEffect(() => void load(), []);
 
   if (printing) return <PrintSheet ship={printing} onBack={() => setPrinting(null)} />;

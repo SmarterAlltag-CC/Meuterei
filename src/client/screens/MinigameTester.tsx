@@ -3,6 +3,7 @@ import type { Nav } from '../main';
 import { MINIGAMES } from '../../shared/minigames';
 import { MinigameHost } from '../minigames';
 import { toast, TopBar } from '../ui';
+import { useBack } from '../back';
 
 const DEMO_ROOMS = [
   { id: 'a', name: 'Kombüse', code: 'TEST01' },
@@ -12,6 +13,7 @@ const DEMO_ROOMS = [
 
 export function MinigameTester({ nav }: { nav: Nav }) {
   const [active, setActive] = useState<string | null>(null);
+  useBack(!!active, () => setActive(null));
   if (active)
     return (
       <MinigameHost
