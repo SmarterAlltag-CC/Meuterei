@@ -3,6 +3,7 @@ import type { Nav } from '../main';
 import type { Ship } from '../../shared/types';
 import { api } from '../api';
 import { QrImage, toast, TopBar } from '../ui';
+import { Capacitor } from '@capacitor/core';
 import { useBack } from '../back';
 import { buildQrPdf, downloadPdf, pdfFileName, printCards, sharePdf } from '../qrpdf';
 
@@ -237,9 +238,12 @@ function PrintSheet({ ship, onBack }: { ship: Ship; onBack: () => void }) {
         <button class="secondary" onClick={() => run('laden')} disabled={!!busy}>
           {busy === 'laden' ? 'PDF wird erstellt …' : 'PDF herunterladen'}
         </button>
-        <button class="secondary" onClick={() => window.print()}>
-          Direkt drucken
-        </button>
+        {/* In der Android-App tut window.print() nichts, dort nur PDF anbieten. */}
+        {!Capacitor.isNativePlatform() && (
+          <button class="secondary" onClick={() => window.print()}>
+            Direkt drucken
+          </button>
+        )}
       </div>
       <style>{`.print-grid img{width:100%;height:auto;max-width:180px}`}</style>
       <div class="print-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: '10px' }}>

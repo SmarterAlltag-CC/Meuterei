@@ -12,7 +12,7 @@ WhatsApp, Mail usw. teilen und dann woanders ausdrucken kann.
 - [x] Knopf „PDF teilen“ öffnet das Teilen-Menü des Handys (iPhone-PWA, Android-Browser, Android-App)
 - [x] Knopf „PDF herunterladen“ (Android-App: Ordner „Dokumente“)
 - [x] Ohne Teilen-Menü (z. B. Desktop) wird das PDF stattdessen heruntergeladen
-- [x] „Direkt drucken“ bleibt als dritte Möglichkeit
+- [x] „Direkt drucken“ bleibt im Browser als dritte Möglichkeit (in der Android-App ausgeblendet, dort tut es nichts)
 
 ## Umsetzung
 Jede Karte wird auf ein Canvas gezeichnet und als Bild in ein jsPDF-Dokument
