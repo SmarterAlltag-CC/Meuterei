@@ -24,3 +24,4 @@ Ein Ticket pro Datei. Status: `offen`, `in Arbeit`, `erledigt`.
 | [018](018-crew-fortschrittsbalken.md) | Crew-Fortschrittsbalken für alle sichtbar | erledigt |
 | [019](019-geister-modus.md) | Geister-Modus | erledigt |
 | [020](020-soundeffekte-vibration.md) | Soundeffekte und Vibration | erledigt |
+| [021](021-schiffs-minispiele.md) | Neue Schiffs-Minispiele (Knoten, Kompass, Schöpfen) | erledigt |
