@@ -1,7 +1,7 @@
 // Minimaler Service Worker: App-Hülle offline-fähig, API immer live.
-const CACHE = 'meuterei-v1';
+const CACHE = 'meuterei-v2';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/apple-touch-icon.png'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
