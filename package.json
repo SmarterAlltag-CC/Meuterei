@@ -2,12 +2,16 @@
   "name": "meuterei",
   "version": "1.0.0",
   "description": "Real-Life-Sozialdeduktionsspiel auf einem Segelschiff: Die Mannschaft erledigt Aufgaben in echten Räumen, die Meuterer sabotieren und \"töten\" heimlich.",
-  "main": "index.js",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "wrangler dev",
+    "dev:client": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "deploy": "vite build && wrangler deploy"
   },
   "repository": {
     "type": "git",
@@ -33,5 +37,7 @@
     "jsqr": "^1.4.0",
     "preact": "^11.3.0",
     "qrcode": "^1.5.4"
-  }
+  },
+  "private": true,
+  "type": "module"
 }

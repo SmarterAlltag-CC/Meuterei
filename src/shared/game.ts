@@ -378,7 +378,12 @@ export interface ScanOutcome {
 export function scan(s: GameState, playerId: string, raw: string, now: number, rng: Rng): ScanOutcome {
   if (s.phase !== 'playing') return { ok: false, message: 'Gerade läuft kein Spiel.' };
   const p = findPlayer(s, playerId);
-  const code = raw.trim();
+  let code = raw.trim();
+  if (!code.startsWith('MEU:')) {
+    // Von Hand eingegebener Code (steht auch unter jedem gedruckten QR-Code).
+    const c = code.toUpperCase();
+    code = c === s.parrotCode ? QR_PARROT + c : s.leakCodes.includes(c) ? QR_LEAK + c : QR_ROOM + c;
+  }
   const msgs: string[] = [];
 
   if (code.startsWith(QR_HELP)) {
