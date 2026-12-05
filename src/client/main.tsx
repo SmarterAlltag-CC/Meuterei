@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import './styles.css';
 import { storage } from './api';
+import { installBackButton, useBack } from './back';
 import { ToastHost } from './ui';
 import { Home } from './screens/Home';
 import { Ships } from './screens/Ships';
@@ -33,15 +34,15 @@ function initialRoute(): Route {
 function App() {
   const [route, setRoute] = useState<Route>(initialRoute);
 
-  // Android-Zurück-Taste / Browser-Zurück führt zur Startseite.
-  useEffect(() => {
-    const onPop = () => setRoute((r) => (r.name === 'game' ? r : { name: 'home' }));
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  // Zurück-Taste: von Unterseiten zur Startseite. Im Spiel bleibt man im Spiel,
+  // auf der Startseite verlässt man die App.
+  useBack(route.name !== 'home', () => {
+    if (route.name === 'game') return true;
+    setRoute({ name: 'home' });
+    return true;
+  }, 0);
 
   const nav: Nav = (r) => {
-    if (r.name !== 'home') history.pushState(null, '');
     if (r.name === 'game') storage.setLastGame(r.code);
     setRoute(r);
     window.scrollTo(0, 0);
@@ -76,6 +77,7 @@ function App() {
   );
 }
 
+installBackButton();
 render(<App />, document.getElementById('app')!);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.includes('localhost')) {

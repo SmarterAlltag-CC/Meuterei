@@ -6,6 +6,7 @@ import { minigameInfo } from '../../shared/minigames';
 import { connect, PUBLIC_URL, storage, type Connection } from '../api';
 import { fmtSecs, QrImage, QrScanner, secondsLeft, toast, TopBar, useNow } from '../ui';
 import { MinigameHost } from '../minigames';
+import { useBack } from '../back';
 
 export function Game({ nav, code, name }: { nav: Nav; code: string; name: string }) {
   const [view, setView] = useState<PlayerView | null>(null);
@@ -41,6 +42,8 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
   }, [code, name]);
 
   const send = (m: ClientMsg) => conn.current?.send(m);
+  useBack(scanning, () => setScanning(false));
+  useBack(taskIndex !== null, () => setTaskIndex(null));
   const now = useNow(offset);
 
   // Vibrieren bei neuen Alarmen.
