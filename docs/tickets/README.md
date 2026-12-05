@@ -21,3 +21,4 @@ Ein Ticket pro Datei. Status: `offen`, `in Arbeit`, `erledigt`.
 | [015](015-app-icon.md) | App-Icon | erledigt |
 | [016](016-qr-pdf-teilen.md) | QR-Codes als PDF herunterladen und teilen | erledigt |
 | [017](017-versionierung.md) | Versionierung für App und APK | erledigt |
+| [018](018-geister-modus.md) | Geister-Modus | erledigt |

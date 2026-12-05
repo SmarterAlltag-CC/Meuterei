@@ -124,6 +124,8 @@ describe('Tod und Sieg', () => {
     G.start(s, 'p0', 0, seeded());
     const cs = crew(s);
     G.markDead(s, cs[0].id, 1);
+    G.callMeeting(s, cs[1].id, 'body', 1);
+    G.finishMeeting(s, 1);
     for (const c of cs) {
       G.completeTask(s, c.id, 0, 2);
       G.completeTask(s, c.id, 1, 3);
@@ -184,6 +186,84 @@ describe('Abstimmung', () => {
     const c = crew(s)[1];
     G.markDead(s, c.id, 2000);
     expect(() => G.vote(s, c.id, 'skip', 12_000)).toThrow(/Geister/);
+  });
+});
+
+describe('Geister-Modus', () => {
+  function withGhost() {
+    const s = setup(6, { mutineers: 2 });
+    G.start(s, 'p0', 0, seeded());
+    const ghost = crew(s)[0];
+    G.markDead(s, ghost.id, 1000);
+    return { s, ghost };
+  }
+  const roomOf = (p: { tasks: { roomId: string }[] }) => rooms.find((r) => r.id === p.tasks[0].roomId)!;
+
+  it('wer sich tot meldet, liegt als Leiche und kann nichts tun', () => {
+    const { s, ghost } = withGhost();
+    expect(G.isLyingDown(ghost)).toBe(true);
+    expect(G.scan(s, ghost.id, G.QR_ROOM + roomOf(ghost).code, 2000, seeded()).ok).toBe(false);
+    expect(() => G.completeTask(s, ghost.id, 0, 2000)).toThrow(/Leiche/);
+  });
+
+  it('ab der nächsten Besprechung spukt der Geist und erledigt Aufgaben', () => {
+    const { s, ghost } = withGhost();
+    G.callMeeting(s, crew(s)[1].id, 'body', 2000);
+    expect(G.isLyingDown(ghost)).toBe(false);
+    G.finishMeeting(s, 3000);
+    const out = G.scan(s, ghost.id, G.QR_ROOM + roomOf(ghost).code, 4000, seeded());
+    expect(out.ok).toBe(true);
+    expect(out.taskIndex).toBe(0);
+    G.completeTask(s, ghost.id, 0, 5000);
+    expect(ghost.tasks[0].done).toBe(true);
+  });
+
+  it('Geister stimmen nicht ab und rufen keine Besprechung', () => {
+    const { s, ghost } = withGhost();
+    expect(() => G.callMeeting(s, ghost.id, 'emergency', 2000)).toThrow(/Geister/);
+    G.callMeeting(s, crew(s)[1].id, 'body', 2000);
+    expect(() => G.vote(s, ghost.id, 'skip', 2000 + 61_000)).toThrow(/Geister/);
+  });
+
+  it('über Bord Gewählte spuken sofort', () => {
+    const s = setup(5, { discussionSeconds: 0 });
+    G.start(s, 'p0', 0, seeded());
+    const c = crew(s)[0];
+    G.callMeeting(s, crew(s)[1].id, 'emergency', 1000);
+    for (const p of s.players) G.vote(s, p.id, c.id, 1000);
+    expect(c.ejected).toBe(true);
+    expect(G.isLyingDown(c)).toBe(false);
+  });
+
+  it('Geister-Meuterer meucheln nicht mehr, schlagen aber Lecks', () => {
+    const s = setup(6, { mutineers: 2, killCooldown: 0, leakCooldown: 30 });
+    G.start(s, 'p0', 0, seeded());
+    const m = mutineer(s);
+    G.markDead(s, m.id, 1000);
+    expect(() => G.startLeak(s, m.id, 60_000)).toThrow(/Leiche/);
+    G.callMeeting(s, crew(s)[0].id, 'body', 60_000);
+    G.finishMeeting(s, 61_000);
+    expect(() => G.kill(s, m.id, 62_000)).toThrow();
+    G.startLeak(s, m.id, 62_000);
+    expect(s.leak).not.toBeNull();
+  });
+
+  it('Geister stopfen keine Lecks', () => {
+    const s = setup(6, { mutineers: 2, leakCooldown: 30 });
+    G.start(s, 'p0', 0, seeded());
+    const ghost = crew(s)[0];
+    G.markDead(s, ghost.id, 1000);
+    G.callMeeting(s, crew(s)[1].id, 'body', 2000);
+    G.finishMeeting(s, 3000);
+    G.startLeak(s, mutineer(s).id, 40_000);
+    expect(G.scan(s, ghost.id, G.QR_LEAK + 'LEAK01', 41_000, seeded()).message).toMatch(/Geister/);
+  });
+
+  it('Kapitän holt einen Toten zurück, der dann nicht mehr liegt', () => {
+    const { s, ghost } = withGhost();
+    G.apply(s, 'p0', { t: 'captainSetAlive', playerId: ghost.id, alive: true }, 2000, seeded());
+    expect(ghost.alive).toBe(true);
+    expect(G.isLyingDown(ghost)).toBe(false);
   });
 });
 

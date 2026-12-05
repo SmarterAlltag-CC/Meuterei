@@ -13,6 +13,22 @@ Jede Regel nennt, wann und von wem sie entschieden wurde.
 - Weil die App sofort weiß, wer lebt, erkennt sie den Sieg der Meuterer
   (Meuterer ≥ lebende Mannschaft) selbst.
 
+## Geister-Modus (2026-12-05, Tobias)
+Ziel: Tote sollen nicht gelangweilt herumliegen.
+- Wer "Ich bin tot" drückt (oder vom Kapitän unterwegs tot gesetzt wird), bleibt
+  als **Leiche liegen, bis die nächste Besprechung beginnt**. So gibt es eine
+  Leiche, die jemand finden kann. Bis dahin sperrt die App Scannen und Aufgaben.
+  (Vorschlag Claude, Tobias kann widersprechen.)
+- Mit Beginn der Besprechung werden alle Leichen eingesammelt. Danach **spukt**
+  der Geist: Er erledigt weiter seine Aufgaben (sie zählen für die Mannschaft),
+  darf den Papagei finden und an der Ankerwinde helfen.
+- Über Bord Gewählte und vom Sturm Gespülte spuken sofort.
+- Geister **reden nicht, stimmen nicht ab**, berufen keine Besprechung ein,
+  stopfen keine Lecks und müssen sich nicht vor dem Sturm retten.
+- **Geister-Meuterer** können nicht mehr meucheln, aber weiter **Lecks schlagen**
+  (gleicher Cooldown wie für Lebende). Tarn-Aufgaben brauchen sie nicht mehr.
+- Geister sehen ihre eigene Rolle offen auf dem Bildschirm.
+
 ## Abstimmung im Schiffsbauch (2026-12-05, Tobias)
 - Abgestimmt wird **geheim am eigenen Handy**. Jeder lebende Spieler wählt einen
   Verdächtigen oder "überspringen".

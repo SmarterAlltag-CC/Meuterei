@@ -162,6 +162,7 @@ export function start(s: GameState, byId: string, now: number, rng: Rng) {
     p.role = i < mut ? 'mutineer' : 'crew';
     p.alive = true;
     p.ejected = false;
+    p.lyingDown = false;
     p.emergenciesLeft = s.settings.emergencyMeetings;
     p.killReadyAt = now + s.settings.killCooldown * 1000;
   });
@@ -240,9 +241,17 @@ export function currentTaskIndex(p: Player): number {
   return p.tasks.findIndex((t) => !t.done);
 }
 
+/** Geist, der noch als Leiche liegt und erst nach der nächsten Besprechung spuken darf. */
+export function isLyingDown(p: Player): boolean {
+  return !p.alive && !!p.lyingDown;
+}
+
+const LYING_MSG = 'Du liegst noch als Leiche. Ab der nächsten Besprechung spukst du als Geist weiter.';
+
 export function completeTask(s: GameState, playerId: string, index: number, now: number) {
   if (s.phase !== 'playing' && s.phase !== 'meeting') throw new GameError('Das Spiel läuft nicht.');
   const p = findPlayer(s, playerId);
+  if (isLyingDown(p)) throw new GameError(LYING_MSG);
   const t = p.tasks[index];
   if (!t) throw new GameError('Diese Aufgabe gibt es nicht.');
   if (index !== currentTaskIndex(p)) throw new GameError('Das ist nicht deine aktuelle Aufgabe.');
@@ -263,6 +272,9 @@ export function markDead(s: GameState, playerId: string, now: number) {
   const p = findPlayer(s, playerId);
   if (!p.alive) return;
   p.alive = false;
+  // Während der Fahrt bleibt die Leiche liegen, bis jemand sie findet bzw. die
+  // nächste Besprechung beginnt. In einer Besprechung ist sie schon "gefunden".
+  p.lyingDown = s.phase === 'playing';
   log(s, now, `${p.name} ist gefallen.`);
   if (s.meeting) delete s.meeting.votes[p.id];
   checkWin(s, now);
@@ -292,6 +304,8 @@ export function callMeeting(
   s.phase = 'meeting';
   s.leak = null;
   s.storm = null;
+  // Mit der Besprechung werden alle Leichen eingesammelt: ab jetzt spuken sie.
+  for (const x of s.players) x.lyingDown = false;
   log(s, now, reason === 'body' ? `${p.name} hat eine Leiche gefunden!` : `${p.name} ruft alle in den Schiffsbauch!`);
 }
 
@@ -360,7 +374,9 @@ export function finishMeeting(s: GameState, now: number) {
 export function startLeak(s: GameState, playerId: string, now: number) {
   requirePlaying(s);
   const p = findPlayer(s, playerId);
-  if (p.role !== 'mutineer' || !p.alive) throw new GameError('Das darfst du nicht.');
+  // Auch Geister-Meuterer dürfen Lecks schlagen, sobald sie nicht mehr als Leiche liegen.
+  if (p.role !== 'mutineer') throw new GameError('Das darfst du nicht.');
+  if (isLyingDown(p)) throw new GameError(LYING_MSG);
   if (s.leak || s.storm) throw new GameError('Gerade ist schon Alarm.');
   if (now < s.nextLeakAllowedAt) throw new GameError('Ein neues Leck geht noch nicht.');
   s.leak = { endsAt: now + s.settings.leakCountdown * 1000, fixed: [false, false] };
@@ -378,6 +394,7 @@ export interface ScanOutcome {
 export function scan(s: GameState, playerId: string, raw: string, now: number, rng: Rng): ScanOutcome {
   if (s.phase !== 'playing') return { ok: false, message: 'Gerade läuft kein Spiel.' };
   const p = findPlayer(s, playerId);
+  if (isLyingDown(p)) return { ok: false, message: LYING_MSG };
   let code = raw.trim();
   if (!code.startsWith('MEU:')) {
     // Von Hand eingegebener Code (steht auch unter jedem gedruckten QR-Code).
@@ -574,6 +591,7 @@ export function apply(
       if (msg.alive) {
         t.alive = true;
         t.ejected = false;
+        t.lyingDown = false;
         log(s, now, `Kapitän: ${t.name} lebt doch.`);
       } else markDead(s, t.id, now);
       checkWin(s, now);

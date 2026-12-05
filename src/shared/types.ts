@@ -75,6 +75,11 @@ export interface Player {
   killReadyAt: number;
   /** Über Bord gewählt (statt gemeuchelt). */
   ejected: boolean;
+  /**
+   * Geist, der noch als Leiche liegt (bis zur nächsten Besprechung).
+   * Solange kann er weder scannen noch Aufgaben erledigen.
+   */
+  lyingDown?: boolean;
 }
 
 export type Phase = 'lobby' | 'playing' | 'meeting' | 'ended';
