@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { Nav } from '../main';
+import { DEFAULT_SETTINGS, type GameSettings, type Ship } from '../../shared/types';
+import { api, storage } from '../api';
+import { toast, TopBar } from '../ui';
+
+const NUMBERS: { key: keyof GameSettings; label: string; hint: string }[] = [
+  { key: 'tasksPerPlayer', label: 'Aufgaben pro Spieler', hint: 'Jeder bekommt so viele Aufgaben' },
+  { key: 'mutineers', label: 'Anzahl Meuterer', hint: 'Höchstens knapp unter der Hälfte' },
+  { key: 'killCooldown', label: 'Meuchel-Abklingzeit (s)', hint: 'Wartezeit zwischen zwei Morden' },
+  { key: 'leakCountdown', label: 'Leck-Countdown (s)', hint: 'So lange hat die Mannschaft zum Stopfen' },
+  { key: 'leakCooldown', label: 'Leck-Abklingzeit (s)', hint: 'Wartezeit zwischen zwei Lecks' },
+  { key: 'stormCountdown', label: 'Sturm-Countdown (s)', hint: 'So lange hat jeder zum Scannen' },
+  { key: 'discussionSeconds', label: 'Diskussion (s)', hint: 'Reden im Schiffsbauch vor der Abstimmung' },
+  { key: 'voteSeconds', label: 'Abstimmung (s)', hint: 'Zeit zum geheimen Abstimmen' },
+  { key: 'emergencyMeetings', label: 'Notfall-Treffen pro Spieler', hint: 'Wie oft jeder alle zusammenrufen darf' },
+];
+
+export function CreateGame({ nav }: { nav: Nav }) {
+  const [ships, setShips] = useState<Ship[] | null>(null);
+  const [shipId, setShipId] = useState('');
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const [settings, setSettings] = useState<GameSettings>(() => {
+    try {
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('meuterei.settings') ?? '{}') };
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+  const [name, setName] = useState(storage.name());
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api
+      .ships()
+      .then((s) => {
+        setShips(s);
+        const last = localStorage.getItem('meuterei.lastShip');
+        setShipId(s.find((x) => x.id === last)?.id ?? s[0]?.id ?? '');
+      })
+      .catch((e) => toast(e.message, true));
+  }, []);
+
+  const ship = ships?.find((s) => s.id === shipId);
+  const rooms = ship?.decks.flatMap((d) => d.rooms) ?? [];
+  const active = rooms.filter((r) => !off.has(r.id));
+
+  const create = async () => {
+    if (!ship || !name.trim()) return;
+    setBusy(true);
+    try {
+      localStorage.setItem('meuterei.settings', JSON.stringify(settings));
+      localStorage.setItem('meuterei.lastShip', ship.id);
+      storage.setName(name.trim());
+      const { code, captainKey } = await api.createGame(ship.id, active.map((r) => r.id), settings);
+      storage.setCaptainKey(code, captainKey);
+      nav({ name: 'game', code, name_: name.trim() });
+    } catch (e) {
+      toast((e as Error).message, true);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <TopBar title="Neues Spiel" onBack={() => nav({ name: 'home' })} />
+      <label>
+        Dein Name (du bist Kapitän und spielst mit)
+        <input value={name} maxLength={20} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+      </label>
+
+      <div class="card">
+        <h3>Schiff</h3>
+        {ships?.length === 0 && (
+          <>
+            <p class="muted">Noch kein Schiff angelegt.</p>
+            <button onClick={() => nav({ name: 'ships' })}>Schiff anlegen</button>
+          </>
+        )}
+        {!!ships?.length && (
+          <select value={shipId} onChange={(e) => setShipId((e.target as HTMLSelectElement).value)}>
+            {ships.map((s) => (
+              <option value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        )}
+        {ship?.decks.map((d) => (
+          <div class="col" style={{ gap: '4px' }}>
+            <span class="muted">{d.name}</span>
+            {d.rooms.map((r) => (
+              <label class="check">
+                <input
+                  type="checkbox"
+                  checked={!off.has(r.id)}
+                  onChange={() => {
+                    const n = new Set(off);
+                    n.has(r.id) ? n.delete(r.id) : n.add(r.id);
+                    setOff(n);
+                  }}
+                />
+                {r.name}
+              </label>
+            ))}
+          </div>
+        ))}
+        {ship && <p class="muted">{active.length} Räume aktiv</p>}
+      </div>
+
+      <div class="card">
+        <h3>Regeln</h3>
+        {NUMBERS.map((n) => (
+          <label>
+            {n.label}
+            <input
+              type="number"
+              inputMode="numeric"
+              value={settings[n.key] as number}
+              onInput={(e) => setSettings({ ...settings, [n.key]: Number((e.target as HTMLInputElement).value) })}
+            />
+            <span class="muted" style={{ fontSize: '0.75rem' }}>
+              {n.hint}
+            </span>
+          </label>
+        ))}
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={settings.stormEnabled}
+            onChange={() => setSettings({ ...settings, stormEnabled: !settings.stormEnabled })}
+          />
+          Sturm-Alarme (alle 3 bis 8 Minuten)
+        </label>
+      </div>
+
+      <button class="green big" disabled={!ship || active.length === 0 || !name.trim() || busy} onClick={create}>
+        {busy ? 'Lege an …' : 'Spiel anlegen'}
+      </button>
+    </>
+  );
+}
