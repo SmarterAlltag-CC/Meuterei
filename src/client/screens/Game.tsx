@@ -91,10 +91,11 @@ export function Game({ nav, code, name }: { nav: Nav; code: string; name: string
   if (taskIndex !== null && me.tasks[taskIndex]) {
     const task = me.tasks[taskIndex];
     if (task.done) {
-      // Vom Server erledigt (z. B. Ankerwinde, ein anderer hat geholfen).
+      // Vom Server erledigt (z. B. Ankerwinde, ein anderer hat geholfen),
+      // oder ein anderer hat dieselbe Aufgabe schneller erledigt.
       setTimeout(() => {
         setTaskIndex(null);
-        toast('Aufgabe erledigt! ⚓');
+        toast(task.taken ? 'Die Aufgabe hat schon jemand anderes erledigt. Hier ist eine neue.' : 'Aufgabe erledigt! ⚓');
       });
     }
     return (
@@ -180,9 +181,11 @@ function Lobby({ view, send }: { view: PlayerView; send: (m: ClientMsg) => void 
       </div>
       <div class="card">
         <p class="muted">
-          {view.settings.mutineers} Meuterer · {view.settings.tasksPerPlayer} Aufgaben pro Spieler · Sturm{' '}
-          {view.settings.stormEnabled ? 'an' : 'aus'}
+          {view.settings.mutineers} Meuterer · {view.settings.tasksPerPlayer} Aufgaben pro Spieler (gemeinsam für die ganze
+          Mannschaft) · Sturm {view.settings.stormEnabled ? 'an' : 'aus'}
         </p>
+        {view.settings.stormEnabled && <p class="muted">⛈ Sicher vor dem Sturm: {safeRoomNames(view)}</p>}
+        <p class="muted">🦜 Papagei: {parrotAreaText(view)}</p>
       </div>
       <div class="spacer" />
       {me.isCaptain ? (
@@ -212,6 +215,8 @@ function Playing(props: {
   const curIdx = me.tasks.findIndex((t) => !t.done);
   const cur = curIdx >= 0 ? me.tasks[curIdx] : null;
   const curRoom = cur && view.rooms.find((r) => r.id === cur.roomId);
+  // Gemeinsamer Pool: Zähler der eigenen Aufgaben (bei Meuterern Tarn-Aufgaben, sieht gleich aus).
+  const myDone = me.tasks.filter((t) => t.done && !t.taken).length;
   const ghost = !me.alive;
   const lying = ghost && !!me.lyingUntil && now < me.lyingUntil;
   const lieLeft = lying ? secondsLeft(me.lyingUntil!, now) : 0;
@@ -241,7 +246,11 @@ function Playing(props: {
         <div class="alarm storm">
           ⛈ STURM! ALLE AN DECK! {fmtSecs(secondsLeft(view.storm.endsAt, now))}
           <div style={{ fontWeight: 400, fontSize: '0.9rem' }}>
-            {view.storm.iAmSafe ? 'Du bist in Sicherheit.' : 'Scanne schnell irgendeinen Raum-Code!'}
+            {view.storm.iAmSafe
+              ? 'Du bist in Sicherheit. Spiel normal weiter.'
+              : view.settings.stormSafeRooms?.length
+                ? `Schnell in einen sicheren Raum und dort scannen: ${safeRoomNames(view)}`
+                : 'Scanne schnell irgendeinen Raum-Code!'}
           </div>
         </div>
       )}
@@ -260,11 +269,11 @@ function Playing(props: {
             <>
               <p style={{ fontSize: '1.3rem', fontWeight: 700 }}>📍 {curRoom.name}</p>
               <p class="muted">
-                {minigameInfo(cur.minigame).name} · Aufgabe {curIdx + 1} von {me.tasks.length}
+                {minigameInfo(cur.minigame).name} · deine {myDone + 1}. Aufgabe
               </p>
             </>
           ) : (
-            <p>Alle Aufgaben erledigt! 🎉</p>
+            <p>Alle Aufgaben der Mannschaft sind erledigt! 🎉{view.parrotFound ? '' : ' Jetzt fehlt nur noch der Papagei.'}</p>
           )}
         </div>
       )}
@@ -353,10 +362,30 @@ function CrewProgress({ view }: { view: PlayerView }) {
       ) : (
         <p class="muted small">Der Aufgaben-Fortschritt ist in diesem Spiel geheim.</p>
       )}
-      <p class="muted small">🦜 Papagei: {view.parrotFound ? 'gefunden!' : 'noch versteckt'}</p>
+      <p class="muted small">
+        🦜 Papagei: {view.parrotFound ? 'gefunden!' : `noch versteckt, ${parrotAreaText(view)}`}
+      </p>
     </div>
   );
 }
+
+/** Wo der Papagei ungefähr steckt (Decks oder Räume, vom Kapitän beim Anlegen gewählt). */
+function parrotAreaText(view: PlayerView): string {
+  const a = view.settings.parrotArea ?? [];
+  return a.length ? `irgendwo in: ${a.join(', ')}` : 'irgendwo auf dem Schiff';
+}
+
+function safeRoomNames(view: PlayerView): string {
+  const ids = view.settings.stormSafeRooms ?? [];
+  if (!ids.length) return 'jeder Raum';
+  return view.rooms
+    .filter((r) => ids.includes(r.id))
+    .map((r) => r.name)
+    .join(', ');
+}
+
+/** So lange muss ein Meuterer auf das verdeckte Banner drücken, um zu meucheln. */
+const LONG_PRESS_MS = 800;
 
 /**
  * Rollen-Banner: verdeckt, bis man tippt. Aufgeklappt zeigt es die Rolle und
@@ -375,8 +404,53 @@ function RoleBanner({ view, now, send, lying }: { view: PlayerView; now: number;
   const leakCooling = mut && now < view.leakReadyAt;
   const open = ghost || reveal;
 
+  // Langes Drücken auf das verdeckte Banner: Der Meuterer meuchelt, ohne das
+  // Banner aufzudecken. Bei der Mannschaft passiert dasselbe (nichts klappt auf),
+  // damit niemand am Verhalten etwas erkennt.
+  const nowRef = useRef(now);
+  nowRef.current = now;
+  const timer = useRef<number | null>(null);
+  const longPressed = useRef(false);
+  const cancelPress = () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const startPress = () => {
+    cancelPress();
+    longPressed.current = false;
+    if (ghost || reveal) return;
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      longPressed.current = true;
+      if (!mut) return;
+      if (nowRef.current >= me.killReadyAt) {
+        // Nur leise Vibration, wie beim Knopf „Gemeuchelt!“.
+        vibrate([40, 40, 40]);
+        send({ t: 'kill' });
+      } else {
+        // Entermesser kühlt noch ab: ein ganz kurzes Zucken.
+        vibrate(15);
+      }
+    }, LONG_PRESS_MS);
+  };
+  useEffect(() => cancelPress, []);
+
   return (
-    <div class={`role-banner ${ghost ? 'ghost' : reveal ? me.role : 'covered'}`} onClick={() => !ghost && setReveal(!reveal)}>
+    <div
+      class={`role-banner ${ghost ? 'ghost' : reveal ? me.role : 'covered'}`}
+      onPointerDown={startPress}
+      onPointerUp={cancelPress}
+      onPointerLeave={cancelPress}
+      onPointerCancel={cancelPress}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => {
+        if (longPressed.current) {
+          longPressed.current = false;
+          return;
+        }
+        if (!ghost) setReveal(!reveal);
+      }}
+    >
       <span class={`edge left ${killCooling ? 'cooling' : ''}`} />
       <span class={`edge right ${leakCooling ? 'cooling' : ''}`} />
       {ghost ? (
@@ -452,7 +526,7 @@ function MutineerTools({
       <p class="muted" style={{ fontSize: '0.75rem' }}>
         {ghost
           ? 'Als Geist kannst du nur noch Lecks schlagen.'
-          : 'Tippe jemandem auf die Schulter, dann drück „Gemeuchelt!“. Danach musst du warten.'}
+          : 'Tippe jemandem auf die Schulter, dann drück „Gemeuchelt!“. Danach musst du warten. Unauffälliger: lange auf das verdeckte Banner drücken, das zählt auch als „Gemeuchelt!“.'}
       </p>
     </div>
   );
@@ -589,6 +663,7 @@ function Meeting({ view, now, send }: { view: PlayerView; now: number; send: (m:
                 {p.alive ? '🙂' : p.ejected ? '🌊' : '☠'} {p.name}
               </span>
               {p.role === 'mutineer' && <span class="pill red">Meuterer</span>}
+              {p.ejected && p.role === 'crew' && <span class="pill">Mannschaft</span>}
               {p.alive ? <span class="pill green">lebt</span> : <span class="pill">tot</span>}
               {m.stage === 'gather' && p.alive && p.inMeeting && <span class="pill">da ✓</span>}
               {m.stage === 'vote' && p.alive && p.hasVoted && <span class="pill">🗳 ✓</span>}
@@ -621,17 +696,22 @@ function ResultOverlay({ view }: { view: PlayerView }) {
   const r = view.lastResult!;
   const ej = view.players.find((p) => p.id === r.ejectedId);
   const nameOf = (id: string) => (id === 'skip' ? 'Enthaltung' : view.players.find((p) => p.id === id)?.name ?? '?');
+  const mut = r.ejectedRole === 'mutineer';
   return (
-    <div class="overlay" style={{ justifyContent: 'center', textAlign: 'center' }}>
+    <div class={`overlay result ${ej ? (mut ? 'mutineer' : 'crew') : 'nobody'}`}>
       {ej ? (
         <>
-          <h1 style={{ fontSize: '2rem' }}>🌊 {ej.name} geht über Bord!</h1>
-          <h2>{r.ejectedRole === 'mutineer' ? '🏴‍☠️ Erwischt: Das war ein Meuterer!' : '⚓ Daneben: Das war Mannschaft.'}</h2>
+          <div class="result-icon">🌊</div>
+          <div class="result-name">{ej.name}</div>
+          <div class="result-sub">geht über Bord</div>
+          <div class={`result-role ${mut ? 'mutineer' : 'crew'}`}>{mut ? '🏴‍☠️ MEUTERER' : '⚓ MANNSCHAFT'}</div>
+          <h2>{mut ? 'Erwischt! Das war ein Meuterer.' : 'Daneben! Das war ein Mitglied der Mannschaft.'}</h2>
         </>
       ) : (
         <>
-          <h1 style={{ fontSize: '2rem' }}>Niemand geht über Bord.</h1>
-          <p class="muted">Keine absolute Mehrheit für einen Spieler.</p>
+          <div class="result-icon">⚓</div>
+          <div class="result-name">Niemand geht über Bord.</div>
+          <p>Keine absolute Mehrheit für einen Spieler.</p>
         </>
       )}
       <div class="card">

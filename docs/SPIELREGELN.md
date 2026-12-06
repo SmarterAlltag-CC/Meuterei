@@ -50,6 +50,11 @@ Ziel: Tote sollen nicht gelangweilt herumliegen.
 - Danach zeigt die App, ob ein Meuterer oder Mannschaft erwischt wurde, und das
   Spiel geht weiter.
 - Wer wen gewählt hat, bleibt geheim.
+- Drückt jemand „Abstimmen“, ertönt auf allen Handys ein **Hinweiston**.
+  (Tobias, Ticket 024)
+- Geht jemand über Bord, füllt das Ergebnis den ganzen Bildschirm: großer Name
+  und die Rolle in Rot (Meuterer) oder Blau (Mannschaft), 10 Sekunden lang.
+  Danach steht die Rolle in der Spielerliste der Besprechungen. (Tobias, Ticket 024)
 
 ## Meuterer-Werkzeug und Rollen-Banner (2026-12-05, Tobias)
 - Das Rollen-Banner ist verdeckt („Tippen, um deine Rolle zu sehen“). Erst
@@ -61,6 +66,23 @@ Ziel: Tote sollen nicht gelangweilt herumliegen.
   verdeckt, andere erkennen das mit einem schnellen Blick nicht.
 - Meucheln und Leck schlagen gehen **direkt ab Spielbeginn**. Erst danach
   beginnt die Abklingzeit.
+- **Langes Drücken** (knapp 1 s) auf das **verdeckte** Banner zählt wie
+  „Gemeuchelt!“: Die Abklingzeit startet, das Handy vibriert nur ganz kurz. So
+  muss der Meuterer das Banner zum Töten nicht aufdecken. Kühlt das Entermesser
+  noch ab, zuckt das Handy nur einmal kurz. Bei der Mannschaft passiert beim
+  langen Drücken nichts, das Banner klappt bei niemandem auf. (Tobias, Ticket 024)
+
+## Gemeinsamer Aufgaben-Pool (2026-12-06, Tobias, Ticket 024)
+- Die Aufgaben gehören der **ganzen Mannschaft**: Pool = „Aufgaben pro
+  Spieler“ × Anzahl der Mannschaft. Wer wie viele davon erledigt, ist egal.
+  Theoretisch könnte ein einziger Spieler alle schaffen.
+- Jeder hat immer **eine aktuelle Aufgabe**. Ist sie erledigt, kommt die
+  nächste offene aus dem Pool, möglichst eine, die gerade kein anderer hat, und
+  möglichst in einem anderen Raum. (Claude)
+- Haben ausnahmsweise zwei dieselbe Aufgabe und einer ist schneller, bekommt
+  der andere sofort eine neue. (Claude)
+- **Meuterer** bekommen Tarn-Aufgaben, die genauso aussehen, aber nicht
+  zählen. Sie gibt es, solange die Mannschaft noch offene Aufgaben hat.
 
 ## Sonderereignisse (2026-12-05, Tobias: alle drei aus der Vorlage übernehmen)
 - **Leck im Rumpf** (vorher Sabotage): Ein Meuterer löst es aus (mit Cooldown).
@@ -68,15 +90,20 @@ Ziel: Tote sollen nicht gelangweilt herumliegen.
   Countdowns von lebenden Spielern gescannt werden. Gelingt das nicht, sinkt das
   Schiff und die Meuterer gewinnen. (Tobias, 2026-12-05)
 - **Sturm – alle an Deck!** (vorher Sauerstoff-Alarm): kommt zufällig alle 3 bis
-  8 Minuten. Jeder Lebende muss innerhalb des Countdowns einen beliebigen
-  Raum-QR-Code scannen, sonst geht er über Bord (stirbt).
+  8 Minuten. Jeder Lebende muss innerhalb des Countdowns einen Raum-QR-Code
+  scannen, sonst geht er über Bord (stirbt, spukt sofort als Geist).
+  Der Kapitän kann beim Anlegen **mehrere sichere Räume** festlegen. Dann zählt
+  nur ein Scan in einem dieser Räume, sonst jeder Raum. Wer sich in Sicherheit
+  gebracht hat, spielt normal weiter. (Tobias, Ticket 024)
 - **Der Papagei** (vorher Kuscheltier): Ein echter Gegenstand mit eigenem
-  QR-Code wird versteckt. Ihn zu finden ist **Teil der Siegbedingung der
+  QR-Code wird versteckt. Der Kapitän gibt beim Anlegen das **Suchgebiet** an:
+  ganze Decks (Etagen) und/oder einzelne Räume. Alle sehen es im Spiel unter dem
+  Fortschrittsbalken. (Tobias, Ticket 024) Ihn zu finden ist **Teil der Siegbedingung der
   Mannschaft**: Sie gewinnt durch Aufgaben nur, wenn alle Aufgaben erledigt
   **und** der Papagei gefunden ist. (Tobias, 2026-12-05)
 
 ## Töne und Vibration (2026-12-05)
-- Alle Handys klingen und vibrieren bei Leck, Sturm, Besprechung, Über-Bord und Spielende.
+- Alle Handys klingen und vibrieren bei Leck, Sturm, Besprechung, Beginn der Abstimmung, Über-Bord und Spielende.
 - Während eines Lecks wiederholt sich der Ton, bis es gestopft ist. Der Alarm
   einer Besprechung wiederholt sich, bis alle da sind oder die Alarmzeit um ist.
   (Tobias, Ticket 023)
@@ -98,7 +125,7 @@ Ziel: Tote sollen nicht gelangweilt herumliegen.
   (erst am Spielende). (Claude, nach dem Vorbild der Vorlage)
 
 ## Siegbedingungen
-- **Mannschaft:** alle Aufgaben der Mannschaft erledigt (auch von Geistern) und
+- **Mannschaft:** alle Aufgaben aus dem gemeinsamen Pool erledigt (auch von Geistern) und
   Papagei gefunden, **oder** alle Meuterer tot bzw. über Bord.
 - **Meuterer:** so viele lebende Meuterer wie lebende Mannschaft, **oder** ein
   Leck wird nicht rechtzeitig gestopft.

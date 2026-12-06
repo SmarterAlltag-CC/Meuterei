@@ -9,6 +9,7 @@ export type FeedbackEvent =
   | 'storm' // Sturm, alle an Deck
   | 'meetingBody' // Leiche gefunden, Besprechung
   | 'meetingEmergency' // Notfall-Treffen
+  | 'voteStart' // jemand hat „Abstimmen“ gedrückt
   | 'myDeath' // ich wurde gemeuchelt
   | 'ejected' // jemand geht über Bord
   | 'win'
@@ -26,6 +27,7 @@ export const AUDIBLE: Record<FeedbackEvent, boolean> = {
   storm: true, // alle müssen an Deck
   meetingBody: true, // Besprechung für alle
   meetingEmergency: true,
+  voteStart: true, // Abstimmung beginnt für alle gleichzeitig
   ejected: true, // Ergebnis der Abstimmung für alle
   win: true, // Spielende: Rollen sind ohnehin aufgedeckt
   lose: true,
@@ -53,6 +55,8 @@ export function feedbackEvents(prev: PlayerView | null, next: PlayerView): Feedb
   if (prev.phase !== 'meeting' && next.phase === 'meeting' && next.meeting) {
     out.push(next.meeting.reason === 'body' ? 'meetingBody' : 'meetingEmergency');
   }
+
+  if (prev.meeting?.stage !== 'vote' && next.meeting?.stage === 'vote') out.push('voteStart');
 
   if (!prev.leak && next.leak) out.push('leak');
   else if (prev.leak && !next.leak && next.phase === 'playing') out.push('leakFixed');

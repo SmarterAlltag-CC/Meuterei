@@ -42,7 +42,9 @@ unter [Releases](https://github.com/SmarterAlltag-CC/meuterei/releases).
 ### 3. Spiel starten
 
 1. **Neues Spiel anlegen** → deinen Namen eingeben, Schiff wählen, Räume
-   abwählen, die heute nicht mitspielen, Regeln einstellen → **Spiel anlegen**.
+   abwählen, die heute nicht mitspielen, Regeln einstellen. Dazu angeben, wo
+   ungefähr der Papagei versteckt ist (ganze Decks oder einzelne Räume) und
+   welche Räume beim Sturm sicher sind → **Spiel anlegen**.
 2. Die anderen scannen den Beitritts-QR-Code auf deinem Handy (oder tippen den
    Code ein).
 3. Wenn alle an Bord sind (mindestens 3): **Leinen los!**
@@ -51,9 +53,13 @@ unter [Releases](https://github.com/SmarterAlltag-CC/meuterei/releases).
 
 - Jeder tippt auf das verdeckte Feld, um heimlich seine Rolle zu sehen.
 - **Mannschaft:** zum angezeigten Raum gehen, dort den QR-Code scannen, Minispiel
-  lösen. Nebenbei den Papagei suchen.
+  lösen. Danach kommt sofort die nächste Aufgabe. Die Aufgaben gehören der
+  ganzen Mannschaft, wer sie erledigt, ist egal. Nebenbei den Papagei im
+  angezeigten Suchgebiet suchen.
 - **Meuterer:** Das Werkzeug steckt im verdeckten Rollen-Feld. Opfer an der
-  Schulter antippen, dann **„Gemeuchelt!“** drücken (startet die Wartezeit). Mit
+  Schulter antippen, dann **„Gemeuchelt!“** drücken (startet die Wartezeit).
+  Unauffälliger: **lange auf das verdeckte Rollen-Feld drücken**, das zählt
+  genauso. Tarn-Aufgaben sehen aus wie echte, zählen aber nicht. Mit
   **„Leck schlagen“** einen Alarm auslösen. Beides geht sofort ab Spielbeginn.
   Tipp: Ist der weiße Strich links am Rollen-Feld dunkler, kühlt das
   Entermesser noch ab; rechts dunkler heißt, noch kein neues Leck.
@@ -65,13 +71,16 @@ unter [Releases](https://github.com/SmarterAlltag-CC/meuterei/releases).
 - Wer eine Leiche findet, drückt **„Leiche gefunden“**. Alle Handys schlagen
   30 Sekunden Alarm. Alle gehen in den **Schiffsbauch** und drücken dort
   **„Bin im Meeting“**. Dann zeigt die App, wer noch lebt, und ihr diskutiert.
-  Wer bereit ist, drückt **„Abstimmen“**: 15 Sekunden geheim am Handy abstimmen.
+  Wer bereit ist, drückt **„Abstimmen“** (alle Handys geben einen Hinweiston):
+  15 Sekunden geheim am Handy abstimmen.
   Über Bord geht nur, wer mehr als die Hälfte aller Stimmen bekommt
   (nicht abgestimmt = Enthaltung).
 - **Leck:** Beide Leck-Codes müssen rechtzeitig gescannt werden, sonst sinkt das
   Schiff.
-- **Sturm** (zufällig alle 3–8 Minuten): Jeder Lebende muss schnell irgendeinen
-  Raum-Code scannen, sonst geht er über Bord.
+- **Sturm** (zufällig alle 3–8 Minuten): Jeder Lebende muss schnell in einen
+  sicheren Raum und dort den Raum-Code scannen (sind keine sicheren Räume
+  festgelegt, zählt jeder Raum), sonst geht er über Bord. Wer sicher ist, spielt
+  normal weiter.
 - Als Kapitän kannst du unter **Kapitäns-Werkzeug** Tote korrigieren oder das
   Spiel beenden. Rollen siehst du dabei nicht.
 

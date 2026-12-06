@@ -9,6 +9,7 @@ import {
   type GameSettings,
   type GameState,
   type Player,
+  type PoolTask,
   type PlayerView,
   type Room,
   type TaskProgress,
@@ -19,7 +20,7 @@ export type Rng = () => number;
 
 export const STORM_MIN_MS = 3 * 60_000;
 export const STORM_MAX_MS = 8 * 60_000;
-export const RESULT_SHOW_MS = 8_000;
+export const RESULT_SHOW_MS = 10_000;
 export const MAX_PLAYERS = 30;
 
 export const QR_ROOM = 'MEU:R:';
@@ -53,7 +54,7 @@ export function createGame(opts: {
   leakCodes: [string, string];
   settings?: Partial<GameSettings>;
 }): GameState {
-  return {
+  const s: GameState = {
     code: opts.code,
     captainKey: opts.captainKey,
     shipId: opts.shipId,
@@ -75,6 +76,20 @@ export function createGame(opts: {
     winReason: null,
     log: [],
   };
+  dropUnknownRooms(s);
+  return s;
+}
+
+/** Sichere Räume für den Sturm müssen im Spiel aktiv sein. */
+function dropUnknownRooms(s: GameState) {
+  const ids = new Set(s.rooms.map((r) => r.id));
+  s.settings.stormSafeRooms = s.settings.stormSafeRooms.filter((id) => ids.has(id));
+}
+
+function strList(v: unknown, max: number): string[] {
+  if (!Array.isArray(v)) return [];
+  const clean = v.filter((x): x is string => typeof x === 'string').map((x) => x.trim().slice(0, 40)).filter(Boolean);
+  return [...new Set(clean)].slice(0, max);
 }
 
 export function clampSettings(s: GameSettings): GameSettings {
@@ -93,6 +108,8 @@ export function clampSettings(s: GameSettings): GameSettings {
     emergencyMeetings: c(s.emergencyMeetings, 0, 5),
     ghostLieSeconds: c(s.ghostLieSeconds, 0, 900),
     taskBar: TASK_BAR_MODES.includes(s.taskBar) ? s.taskBar : 'always',
+    parrotArea: strList(s.parrotArea, 40),
+    stormSafeRooms: strList(s.stormSafeRooms, 60),
   };
 }
 
@@ -141,18 +158,90 @@ export function join(
   return p;
 }
 
+/**
+ * Legt den gemeinsamen Aufgaben-Pool an: „Aufgaben pro Spieler“ mal Anzahl
+ * der Mannschaft. Wer wie viele davon erledigt, ist egal. Theoretisch könnte
+ * ein einziger Spieler alle schaffen. Jeder hat immer eine aktuelle Aufgabe.
+ */
 export function assignTasks(s: GameState, rng: Rng) {
   const rooms = s.rooms;
   if (rooms.length === 0) throw new GameError('Das Schiff hat keine Räume.');
+  const crewCount = s.players.filter((p) => p.role === 'crew').length;
+  const n = s.settings.tasksPerPlayer * crewCount;
+  const roomOrder: Room[] = [];
+  while (roomOrder.length < n) roomOrder.push(...shuffle(rooms, rng));
+  const games: string[] = [];
+  while (games.length < n) games.push(...shuffle(MINIGAME_IDS, rng));
+  s.taskPool = Array.from({ length: n }, (_, i): PoolTask => ({ roomId: roomOrder[i].id, minigame: games[i], doneBy: null }));
   for (const p of s.players) {
-    const roomOrder = shuffle(rooms, rng);
-    const games = shuffle(MINIGAME_IDS, rng);
-    p.tasks = Array.from({ length: s.settings.tasksPerPlayer }, (_, i) => ({
-      roomId: roomOrder[i % roomOrder.length].id,
-      minigame: games[i % games.length],
-      done: false,
-    }));
+    p.tasks = [];
+    giveNextTask(s, p, rng);
   }
+}
+
+function openPoolTasks(s: GameState): number[] {
+  const pool = s.taskPool ?? [];
+  return pool.map((_, i) => i).filter((i) => !pool[i].doneBy);
+}
+
+/**
+ * Gibt einem Spieler die nächste Aufgabe, falls er gerade keine hat.
+ * Mannschaft: eine offene Pool-Aufgabe, möglichst eine, die gerade kein anderer
+ * hat, und möglichst nicht im selben Raum wie die letzte.
+ * Meuterer: eine Tarn-Aufgabe, die genauso aussieht, aber nicht zählt. Es gibt
+ * sie, solange die Mannschaft noch offene Aufgaben hat.
+ */
+function giveNextTask(s: GameState, p: Player, rng: Rng) {
+  if (currentTaskIndex(p) >= 0) return;
+  const open = openPoolTasks(s);
+  if (open.length === 0) return;
+  const last = p.tasks[p.tasks.length - 1];
+  const pick = <T>(xs: T[]) => xs[Math.floor(rng() * xs.length)];
+  if (p.role === 'mutineer') {
+    // Geister-Meuterer brauchen keine Tarnung mehr.
+    if (!p.alive) return;
+    const rs = s.rooms.filter((r) => r.id !== last?.roomId);
+    const gs = MINIGAME_IDS.filter((g) => g !== last?.minigame);
+    p.tasks.push({ roomId: pick(rs.length ? rs : s.rooms).id, minigame: pick(gs), done: false });
+    return;
+  }
+  const pool = s.taskPool!;
+  const held = new Set<number>();
+  for (const o of s.players) {
+    const j = currentTaskIndex(o);
+    if (o !== p && j >= 0 && o.tasks[j].pool !== undefined) held.add(o.tasks[j].pool!);
+  }
+  const score = (i: number) => (held.has(i) ? 2 : 0) + (pool[i].roomId === last?.roomId ? 1 : 0);
+  const best = Math.min(...open.map(score));
+  const i = pick(open.filter((x) => score(x) === best));
+  p.tasks.push({ roomId: pool[i].roomId, minigame: pool[i].minigame, done: false, pool: i });
+}
+
+/** Aufgabe als erledigt verbuchen und die nächste geben. Tarn-Aufgaben zählen nicht. */
+function finishTask(s: GameState, p: Player, index: number, now: number, rng: Rng) {
+  const t = p.tasks[index];
+  t.done = true;
+  const pt = t.pool !== undefined && p.role === 'crew' ? s.taskPool?.[t.pool] : undefined;
+  if (pt && !pt.doneBy) {
+    pt.doneBy = p.id;
+    // Wer dieselbe Aufgabe gerade auch hatte, bekommt eine neue.
+    for (const o of s.players) {
+      const j = currentTaskIndex(o);
+      if (o === p || j < 0 || o.tasks[j].pool !== t.pool) continue;
+      o.tasks[j].done = true;
+      o.tasks[j].taken = true;
+      giveNextTask(s, o, rng);
+    }
+  }
+  giveNextTask(s, p, rng);
+  if (openPoolTasks(s).length === 0) {
+    // Alles erledigt: auch die Meuterer haben dann nichts mehr vorzutäuschen.
+    for (const o of s.players) {
+      const j = currentTaskIndex(o);
+      if (o.role === 'mutineer' && j >= 0) o.tasks.splice(j, 1);
+    }
+  }
+  checkWin(s, now);
 }
 
 export function start(s: GameState, byId: string, now: number, rng: Rng) {
@@ -187,6 +276,8 @@ function scheduleStorm(s: GameState, now: number, rng: Rng) {
 }
 
 export function taskProgress(s: GameState): TaskProgress {
+  if (s.taskPool) return { done: s.taskPool.filter((t) => t.doneBy).length, total: s.taskPool.length };
+  // Spiele, die vor dem gemeinsamen Pool gestartet wurden.
   let done = 0;
   let total = 0;
   for (const p of s.players) {
@@ -268,15 +359,17 @@ export function isLyingDown(p: Player, now: number): boolean {
 
 const LYING_MSG = 'Du liegst noch als Leiche. Warte auf das Signal, dann spukst du als Geist weiter.';
 
-export function completeTask(s: GameState, playerId: string, index: number, now: number) {
+export function completeTask(s: GameState, playerId: string, index: number, now: number, rng: Rng) {
   if (s.phase !== 'playing' && s.phase !== 'meeting') throw new GameError('Das Spiel läuft nicht.');
   const p = findPlayer(s, playerId);
   if (isLyingDown(p, now)) throw new GameError(LYING_MSG);
   const t = p.tasks[index];
   if (!t) throw new GameError('Diese Aufgabe gibt es nicht.');
-  if (index !== currentTaskIndex(p)) throw new GameError('Das ist nicht deine aktuelle Aufgabe.');
-  t.done = true;
-  checkWin(s, now);
+  if (index !== currentTaskIndex(p)) {
+    if (t.taken) throw new GameError('Diese Aufgabe hat schon jemand anderes erledigt.');
+    throw new GameError('Das ist nicht deine aktuelle Aufgabe.');
+  }
+  finishTask(s, p, index, now, rng);
 }
 
 export function kill(s: GameState, playerId: string, now: number) {
@@ -463,8 +556,7 @@ export function scan(s: GameState, playerId: string, raw: string, now: number, r
     if (other.id === p.id) return { ok: false, message: 'Du kannst dir nicht selbst helfen.' };
     const i = currentTaskIndex(other);
     if (i >= 0 && other.tasks[i].minigame === 'winch') {
-      other.tasks[i].done = true;
-      checkWin(s, now);
+      finishTask(s, other, i, now, rng);
       return { ok: true, message: `Du hast ${other.name} an der Ankerwinde geholfen!` };
     }
     return { ok: false, message: `${other.name} braucht gerade keine Hilfe.` };
@@ -498,6 +590,12 @@ export function scan(s: GameState, playerId: string, raw: string, now: number, r
   const room = s.rooms.find((r) => r.code === code.slice(QR_ROOM.length));
   if (!room) return { ok: false, message: 'Dieser Raum ist in diesem Spiel nicht aktiv.' };
 
+  const safeRooms = s.settings.stormSafeRooms ?? [];
+  if (s.storm && p.alive && !s.storm.safe.includes(p.id) && safeRooms.length && !safeRooms.includes(room.id)) {
+    // Dieser Raum schützt nicht. Erst in Sicherheit, dann weiter Aufgaben.
+    const names = s.rooms.filter((r) => safeRooms.includes(r.id)).map((r) => r.name);
+    return { ok: false, message: `${room.name} schützt nicht vor dem Sturm! Schnell in: ${names.join(', ')}.` };
+  }
   if (s.storm && p.alive && !s.storm.safe.includes(p.id)) {
     s.storm.safe.push(p.id);
     msgs.push('Du hast dich vor dem Sturm in Sicherheit gebracht.');
@@ -594,7 +692,8 @@ export function viewFor(s: GameState, playerId: string, now: number): PlayerView
       ejected: p.ejected,
       hasVoted: !!s.meeting?.votes[p.id],
       inMeeting: !!s.meeting?.present.includes(p.id),
-      role: ended || (meMut && p.role === 'mutineer') ? p.role : undefined,
+      // Wer über Bord ging, dessen Rolle haben alle gesehen.
+      role: ended || p.ejected || (meMut && p.role === 'mutineer') ? p.role : undefined,
     })),
     meeting: s.meeting
       ? {
@@ -633,9 +732,10 @@ export function apply(
       captain(s, playerId);
       if (s.phase !== 'lobby') throw new GameError('Einstellungen nur vor dem Start.');
       s.settings = clampSettings({ ...s.settings, ...msg.settings });
+      dropUnknownRooms(s);
       return;
     case 'taskDone':
-      return completeTask(s, playerId, msg.index, now);
+      return completeTask(s, playerId, msg.index, now, rng);
     case 'kill':
       return kill(s, playerId, now);
     case 'imDead':

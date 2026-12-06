@@ -66,6 +66,14 @@ describe('feedbackEvents', () => {
     expect(feedbackEvents(view(), view({ phase: 'meeting', meeting: meeting('emergency') }))).toEqual(['meetingEmergency']);
   });
 
+  it('Hinweiston, wenn die Abstimmung beginnt', () => {
+    const discuss = view({ phase: 'meeting', meeting: { ...meeting('body'), stage: 'discuss' } });
+    const vote = view({ phase: 'meeting', meeting: { ...meeting('body'), stage: 'vote', voteEndsAt: 9 } });
+    expect(feedbackEvents(discuss, vote)).toEqual(['voteStart']);
+    expect(feedbackEvents(vote, vote)).toEqual([]);
+    expect(isAudible('voteStart')).toBe(true);
+  });
+
   it('Besprechung beendet das Leck ohne „gestopft“', () => {
     const leak = view({ leak: { endsAt: 1, fixed: [true, false] } });
     expect(feedbackEvents(leak, view({ phase: 'meeting', meeting: meeting('body') }))).toEqual(['meetingBody']);
