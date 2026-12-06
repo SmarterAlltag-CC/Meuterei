@@ -219,6 +219,16 @@ const SOUNDS: Partial<Record<FeedbackEvent, () => void>> = {
     wind.connect(bp).connect(wg).connect(dest);
   },
   // Über Bord: fallender Pfiff und ein Platscher.
+  // Abstimmung beginnt: zwei helle Glockenschläge und ein kurzer Signalton.
+  voteStart() {
+    const o = out();
+    if (!o) return;
+    const { c, dest, t } = o;
+    bell(c, dest, t, 880, 0.3);
+    bell(c, dest, t + 0.35, 1175, 0.3);
+    tone(c, dest, t + 0.75, 660, 0.25, 'triangle', 0.25);
+    tone(c, dest, t + 1.0, 990, 0.45, 'triangle', 0.25);
+  },
   ejected() {
     const o = out();
     if (!o) return;
@@ -259,6 +269,7 @@ const VIBES: Record<FeedbackEvent, number[]> = {
   leakFixed: [60, 60, 60],
   storm: [800, 200, 800],
   myDeath: [40, 40, 40], // nur leise, wie „Gemeuchelt!“ beim Meuterer
+  voteStart: [150, 80, 150],
   ejected: [400],
   win: [80, 60, 80, 60, 300],
   lose: [500],
@@ -342,6 +353,7 @@ export const EVENT_NAMES: Record<FeedbackEvent, string> = {
   leakFixed: 'Leck gestopft',
   storm: 'Sturm',
   myDeath: 'Du wurdest gemeuchelt',
+  voteStart: 'Abstimmung beginnt',
   ejected: 'Über Bord',
   win: 'Sieg',
   lose: 'Niederlage',

@@ -78,7 +78,7 @@ export default {
             captainKey,
             shipId: ship.id,
             shipName: ship.name,
-            rooms: rooms.map(({ id, name, code: c }) => ({ id, name, code: c })),
+            rooms: rooms.map(({ id, name, code: c, deck }) => ({ id, name, code: c, deck })),
             parrotCode: ship.parrotCode,
             leakCodes: ship.leakCodes,
             settings: body.settings,
