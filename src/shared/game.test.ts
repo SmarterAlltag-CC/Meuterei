@@ -69,7 +69,9 @@ describe('Start', () => {
     const s = setup(6, { mutineers: 2, tasksPerPlayer: 4 });
     G.start(s, 'p0', 0, seeded());
     expect(s.players.filter((p) => p.role === 'mutineer')).toHaveLength(2);
-    for (const p of s.players) expect(p.tasks).toHaveLength(4);
+    // Gemeinsamer Pool: Aufgaben pro Spieler × Mannschaft, jeder hat eine aktuelle.
+    expect(s.taskPool).toHaveLength(16);
+    for (const p of s.players) expect(p.tasks).toHaveLength(1);
   });
 
   it('begrenzt Meuterer auf eine Minderheit', () => {
@@ -103,7 +105,7 @@ describe('Crew-Fortschrittsbalken', () => {
     const s = setup(5, { tasksPerPlayer: 2 });
     G.start(s, 'p0', 0, seeded());
     const c = crew(s)[0];
-    G.completeTask(s, c.id, 0, 1);
+    G.completeTask(s, c.id, 0, 1, seeded());
     for (const p of s.players) {
       expect(G.viewFor(s, p.id, 1).taskProgress).toEqual({ done: 1, total: 8, live: true });
     }
@@ -112,7 +114,7 @@ describe('Crew-Fortschrittsbalken', () => {
   it('Tarn-Aufgaben der Meuterer zählen nicht', () => {
     const s = setup(5, { tasksPerPlayer: 2 });
     G.start(s, 'p0', 0, seeded());
-    G.completeTask(s, mutineer(s).id, 0, 1);
+    G.completeTask(s, mutineer(s).id, 0, 1, seeded());
     expect(G.viewFor(s, 'p0', 1).taskProgress?.done).toBe(0);
   });
 
@@ -120,7 +122,7 @@ describe('Crew-Fortschrittsbalken', () => {
     const s = setup(5, { tasksPerPlayer: 2, taskBar: 'meetings' });
     G.start(s, 'p0', 0, seeded());
     const [a, b] = crew(s);
-    G.completeTask(s, a.id, 0, 1);
+    G.completeTask(s, a.id, 0, 1, seeded());
     expect(G.viewFor(s, b.id, 1).taskProgress).toEqual({ done: 0, total: 8, live: false });
     G.callMeeting(s, b.id, 'emergency', 2);
     expect(G.viewFor(s, b.id, 2).taskProgress).toEqual({ done: 1, total: 8, live: false });
@@ -169,10 +171,10 @@ describe('Tod und Sieg', () => {
     G.markDead(s, cs[0].id, 1);
     G.callMeeting(s, cs[1].id, 'body', 1);
     G.finishMeeting(s, 1);
-    for (const c of cs) {
-      G.completeTask(s, c.id, 0, 2);
-      G.completeTask(s, c.id, 1, 3);
-    }
+    // Theoretisch schafft ein einziger Spieler (hier ein Geist) alle Aufgaben.
+    for (let n = 0; n < 6; n++) G.completeTask(s, cs[0].id, G.currentTaskIndex(cs[0]), 70_000, seeded());
+    expect(G.taskProgress(s)).toEqual({ done: 6, total: 6 });
+    expect(G.currentTaskIndex(cs[0])).toBe(-1);
     expect(s.phase).toBe('playing');
     G.scan(s, cs[1].id, G.QR_PARROT + 'PPPPPP', 4, seeded());
     expect(s.winner).toBe('crew');
@@ -181,7 +183,7 @@ describe('Tod und Sieg', () => {
   it('Aufgaben müssen der Reihe nach erledigt werden', () => {
     const s = setup(4);
     G.start(s, 'p0', 0, seeded());
-    expect(() => G.completeTask(s, crew(s)[0].id, 1, 1)).toThrow();
+    expect(() => G.completeTask(s, crew(s)[0].id, 1, 1, seeded())).toThrow();
   });
 });
 
@@ -338,7 +340,7 @@ describe('Geister-Modus', () => {
     const { s, ghost } = withGhost();
     expect(G.isLyingDown(ghost, 2000)).toBe(true);
     expect(G.scan(s, ghost.id, G.QR_ROOM + roomOf(ghost).code, 2000, seeded()).ok).toBe(false);
-    expect(() => G.completeTask(s, ghost.id, 0, 2000)).toThrow(/Leiche/);
+    expect(() => G.completeTask(s, ghost.id, 0, 2000, seeded())).toThrow(/Leiche/);
   });
 
   it('nach der eingestellten Liegezeit spukt der Geist und erledigt Aufgaben', () => {
@@ -348,7 +350,7 @@ describe('Geister-Modus', () => {
     const out = G.scan(s, ghost.id, G.QR_ROOM + roomOf(ghost).code, 61_000, seeded());
     expect(out.ok).toBe(true);
     expect(out.taskIndex).toBe(0);
-    G.completeTask(s, ghost.id, 0, 62_000);
+    G.completeTask(s, ghost.id, 0, 62_000, seeded());
     expect(ghost.tasks[0].done).toBe(true);
   });
 
@@ -486,5 +488,113 @@ describe('Scannen', () => {
     a.tasks[0].minigame = 'winch';
     expect(G.scan(s, b.id, G.QR_HELP + a.id, 1, seeded()).ok).toBe(true);
     expect(a.tasks[0].done).toBe(true);
+  });
+});
+
+describe('Gemeinsamer Aufgaben-Pool', () => {
+  it('jeder bekommt nach einer Aufgabe die nächste, bis der Pool leer ist', () => {
+    const s = setup(4, { tasksPerPlayer: 2 });
+    G.start(s, 'p0', 0, seeded());
+    const [a] = crew(s);
+    G.completeTask(s, a.id, 0, 1, seeded());
+    expect(a.tasks).toHaveLength(2);
+    expect(a.tasks[1].done).toBe(false);
+    expect(a.tasks[1].pool).not.toBe(a.tasks[0].pool);
+  });
+
+  it('gibt möglichst Aufgaben, die gerade kein anderer hat', () => {
+    const s = setup(6, { tasksPerPlayer: 3 });
+    G.start(s, 'p0', 0, seeded());
+    const held = s.players.filter((p) => p.role === 'crew').map((p) => p.tasks[0].pool);
+    expect(new Set(held).size).toBe(held.length);
+  });
+
+  it('dieselbe Aufgabe bei zwei Spielern: wer zuerst fertig ist, zählt', () => {
+    const s = setup(5, { tasksPerPlayer: 1 });
+    G.start(s, 'p0', 0, seeded());
+    const [a, b] = crew(s);
+    b.tasks[0] = { ...a.tasks[0] };
+    G.completeTask(s, a.id, 0, 1, seeded());
+    expect(b.tasks[0].taken).toBe(true);
+    expect(() => G.completeTask(s, b.id, 0, 2, seeded())).toThrow(/jemand anderes/);
+    expect(G.currentTaskIndex(b)).toBe(1);
+    expect(G.taskProgress(s).done).toBe(1);
+  });
+
+  it('Meuterer bekommen Tarn-Aufgaben, die gleich aussehen, aber nicht zählen', () => {
+    const s = setup(5, { tasksPerPlayer: 2 });
+    G.start(s, 'p0', 0, seeded());
+    const m = mutineer(s);
+    expect(m.tasks[0].pool).toBeUndefined();
+    for (let n = 0; n < 5; n++) G.completeTask(s, m.id, G.currentTaskIndex(m), 1, seeded());
+    expect(m.tasks.filter((t) => t.done)).toHaveLength(5);
+    expect(G.currentTaskIndex(m)).toBeGreaterThan(-1);
+    expect(G.taskProgress(s).done).toBe(0);
+  });
+
+  it('ist der Pool leer, hat auch der Meuterer nichts mehr zu tun', () => {
+    const s = setup(4, { tasksPerPlayer: 1 });
+    G.start(s, 'p0', 0, seeded());
+    const a = crew(s)[0];
+    for (let n = 0; n < 3; n++) G.completeTask(s, a.id, G.currentTaskIndex(a), 1, seeded());
+    expect(G.currentTaskIndex(mutineer(s))).toBe(-1);
+  });
+});
+
+describe('Sturm mit sicheren Räumen', () => {
+  function storm(safe: string[]) {
+    const s = setup(5, { stormSafeRooms: safe });
+    G.start(s, 'p0', 0, seeded());
+    const t = s.nextStormAt;
+    G.tick(s, t, seeded());
+    return { s, t };
+  }
+
+  it('nur die sicheren Räume schützen', () => {
+    const { s, t } = storm(['r2', 'r3']);
+    const out = G.scan(s, 'p1', G.QR_ROOM + 'AAAAAA', t + 1000, seeded());
+    expect(out.ok).toBe(false);
+    expect(out.message).toMatch(/Kajüte, Laderaum/);
+    expect(s.storm?.safe).not.toContain('p1');
+    expect(G.scan(s, 'p1', G.QR_ROOM + 'BBBBBB', t + 2000, seeded()).message).toMatch(/Sicherheit/);
+    expect(s.storm?.safe).toContain('p1');
+  });
+
+  it('wer nicht in Sicherheit ist, stirbt, die anderen spielen weiter', () => {
+    const { s, t } = storm(['r2']);
+    for (const p of s.players.slice(0, 4)) G.scan(s, p.id, G.QR_ROOM + 'BBBBBB', t + 1000, seeded());
+    G.tick(s, t + 61_000, seeded());
+    expect(s.players[4].alive).toBe(false);
+    expect(s.players.slice(0, 4).every((p) => p.alive)).toBe(true);
+  });
+
+  it('unbekannte Räume werden aus der Liste entfernt', () => {
+    const s = setup(3, { stormSafeRooms: ['r1', 'gibtsnicht'] });
+    expect(s.settings.stormSafeRooms).toEqual(['r1']);
+    G.apply(s, 'p0', { t: 'settings', settings: { stormSafeRooms: ['r9', 'r3'] } }, 0, seeded());
+    expect(s.settings.stormSafeRooms).toEqual(['r3']);
+  });
+});
+
+describe('Papagei-Suchgebiet', () => {
+  it('nimmt Decks und Räume als Namen an', () => {
+    const s = setup(3, { parrotArea: [' Oberdeck ', 'Kombüse', 'Kombüse', 7] as never });
+    expect(s.settings.parrotArea).toEqual(['Oberdeck', 'Kombüse']);
+    expect(G.viewFor(s, 'p1', 0).settings.parrotArea).toEqual(['Oberdeck', 'Kombüse']);
+  });
+});
+
+describe('Über Bord', () => {
+  it('alle sehen danach die Rolle des Über-Bord-Gegangenen', () => {
+    const s = setup(5);
+    G.start(s, 'p0', 0, seeded());
+    const c = crew(s)[1];
+    G.callMeeting(s, 'p0', 'emergency', 1);
+    for (const p of s.players) G.arriveAtMeeting(s, p.id);
+    G.startVote(s, 'p0', 2);
+    for (const p of s.players) G.vote(s, p.id, c.id, 3);
+    const v = G.viewFor(s, crew(s)[0].id, 4);
+    expect(v.players.find((p) => p.id === c.id)?.role).toBe('crew');
+    expect(v.players.filter((p) => p.role !== undefined)).toHaveLength(1);
   });
 });

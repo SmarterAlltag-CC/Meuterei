@@ -7,6 +7,8 @@ export interface Room {
   name: string;
   /** Kurzcode, der im QR-Code steckt (6 Zeichen). */
   code: string;
+  /** Name des Decks (der Etage), auf dem der Raum liegt. */
+  deck?: string;
 }
 
 export interface Deck {
@@ -47,6 +49,13 @@ export interface GameSettings {
   ghostLieSeconds: number;
   /** Wann alle den Crew-Fortschrittsbalken sehen. */
   taskBar: TaskBarMode;
+  /**
+   * Wo der Papagei ungefähr versteckt ist: Namen von Decks (ganze Etage) oder
+   * Räumen. Leer = irgendwo auf dem Schiff.
+   */
+  parrotArea: string[];
+  /** IDs der Räume, die vor dem Sturm schützen. Leer = jeder Raum schützt. */
+  stormSafeRooms: string[];
 }
 
 /** immer = sofort nach jeder Aufgabe, meetings = nur Stand der letzten Besprechung, never = gar nicht. */
@@ -71,6 +80,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   emergencyMeetings: 1,
   ghostLieSeconds: 60,
   taskBar: 'always',
+  parrotArea: [],
+  stormSafeRooms: [],
 };
 
 export interface Task {
@@ -78,6 +89,18 @@ export interface Task {
   /** Welches Minispiel (Index in MINIGAMES). */
   minigame: string;
   done: boolean;
+  /** Index im gemeinsamen Aufgaben-Pool. Fehlt bei Tarn-Aufgaben der Meuterer. */
+  pool?: number;
+  /** Ein anderer war schneller und hat diese Aufgabe schon erledigt. */
+  taken?: boolean;
+}
+
+/** Eine Aufgabe aus dem gemeinsamen Pool der Mannschaft. */
+export interface PoolTask {
+  roomId: string;
+  minigame: string;
+  /** Wer sie erledigt hat, null = noch offen. */
+  doneBy: string | null;
 }
 
 export interface Player {
@@ -85,6 +108,10 @@ export interface Player {
   name: string;
   alive: boolean;
   role: Role;
+  /**
+   * Eigene Aufgaben: bisher erledigte und höchstens eine aktuelle (die erste
+   * nicht erledigte). Nach jeder Aufgabe kommt die nächste aus dem Pool.
+   */
   tasks: Task[];
   isCaptain: boolean;
   emergenciesLeft: number;
@@ -155,6 +182,8 @@ export interface GameState {
   settings: GameSettings;
   phase: Phase;
   players: Player[];
+  /** Gemeinsame Aufgaben der Mannschaft (Aufgaben pro Spieler × Mannschaft). */
+  taskPool?: PoolTask[];
   meeting: Meeting | null;
   lastResult: MeetingResult | null;
   leak: Leak | null;
