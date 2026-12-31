@@ -104,6 +104,10 @@ npm test                       # Spiellogik
 npm run smoke                  # komplette Runde gegen den laufenden Server
 ```
 
+Testbots: `scripts/testbots.js` in der Browser-Konsole der Meuterei-Seite
+einfügen, dann `startBots('<CODE>', 10)`. Gesteuert wird über `window.bots`
+(`status()`, `log()`, `auto`, `dead/report/emergency/leak(name)`).
+
 Überblick: [docs/SPEC.md](docs/SPEC.md) · Tickets: [docs/tickets/](docs/tickets/) ·
 Entscheidungen: [docs/adr/](docs/adr/)
 
